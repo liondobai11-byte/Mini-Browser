@@ -1,0 +1,42 @@
+[
+    {
+        "merged": "com.example.minibrowser.app-debug-31:/layout_activity_main.xml.flat",
+        "source": "com.example.minibrowser.app-main-33:/layout/activity_main.xml"
+    },
+    {
+        "merged": "com.example.minibrowser.app-debug-31:/drawable_bg_bottom_bar.xml.flat",
+        "source": "com.example.minibrowser.app-main-33:/drawable/bg_bottom_bar.xml"
+    },
+    {
+        "merged": "com.example.minibrowser.app-debug-31:/drawable_ic_smiley_neon.xml.flat",
+        "source": "com.example.minibrowser.app-main-33:/drawable/ic_smiley_neon.xml"
+    },
+    {
+        "merged": "com.example.minibrowser.app-debug-31:/drawable_bg_pill_dark.xml.flat",
+        "source": "com.example.minibrowser.app-main-33:/drawable/bg_pill_dark.xml"
+    },
+    {
+        "merged": "com.example.minibrowser.app-debug-31:/xml_backup_rules.xml.flat",
+        "source": "com.example.minibrowser.app-main-33:/xml/backup_rules.xml"
+    },
+    {
+        "merged": "com.example.minibrowser.app-debug-31:/drawable_ic_launcher.xml.flat",
+        "source": "com.example.minibrowser.app-main-33:/drawable/ic_launcher.xml"
+    },
+    {
+        "merged": "com.example.minibrowser.app-debug-31:/drawable_bg_tab_active.xml.flat",
+        "source": "com.example.minibrowser.app-main-33:/drawable/bg_tab_active.xml"
+    },
+    {
+        "merged": "com.example.minibrowser.app-debug-31:/drawable_bg_app_glow.xml.flat",
+        "source": "com.example.minibrowser.app-main-33:/drawable/bg_app_glow.xml"
+    },
+    {
+        "merged": "com.example.minibrowser.app-debug-31:/drawable_bg_tile.xml.flat",
+        "source": "com.example.minibrowser.app-main-33:/drawable/bg_tile.xml"
+    },
+    {
+        "merged": "com.example.minibrowser.app-debug-31:/xml_data_extraction_rules.xml.flat",
+        "source": "com.example.minibrowser.app-main-33:/xml/data_extraction_rules.xml"
+    }
+]

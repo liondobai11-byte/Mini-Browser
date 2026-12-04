@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_black">#03070D</color>
+    <color name="surface_dark">#0B131E</color>
+    <color name="surface_glass">#101C2B</color>
+    <color name="neon_cyan">#42E8FF</color>
+    <color name="neon_cyan_dim">#3342E8FF</color>
+    <color name="neon_green">#00E676</color>
+    <color name="neon_blue">#1868B7</color>
+    <color name="text_primary">#E8F4FA</color>
+    <color name="text_secondary">#7A93A8</color>
+</resources>
