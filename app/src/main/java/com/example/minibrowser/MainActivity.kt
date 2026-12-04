@@ -1,12 +1,17 @@
 package com.example.minibrowser
 
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.ValueAnimator
 import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.WebChromeClient
@@ -36,11 +41,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var homeScrollView: ScrollView
     private lateinit var webView: WebView
     private lateinit var progressBar: ProgressBar
+    private lateinit var tvLionEmoji: TextView
     private lateinit var tvCardHeading: TextView
     private lateinit var tvCardSubtext: TextView
     private lateinit var pinnedContainer: LinearLayout
     private lateinit var tvTabCount: TextView
 
+    private var lionPulseAnimator: ObjectAnimator? = null
     private var adBlockEnabled = true
     private var hideShortsEnabled = true
     private var blockedCount = 0
@@ -61,6 +68,7 @@ class MainActivity : AppCompatActivity() {
         homeScrollView = findViewById(R.id.homeScrollView)
         webView = findViewById(R.id.webView)
         progressBar = findViewById(R.id.progressBar)
+        tvLionEmoji = findViewById(R.id.tvLionEmoji)
         tvCardHeading = findViewById(R.id.tvCardHeading)
         tvCardSubtext = findViewById(R.id.tvCardSubtext)
         pinnedContainer = findViewById(R.id.pinnedContainer)
@@ -72,6 +80,7 @@ class MainActivity : AppCompatActivity() {
         setupBottomBar()
         renderPinnedPages()
         updateStatusCard()
+        startLionAnimation()
         playEntranceAnimation()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -88,24 +97,43 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
+    private fun startLionAnimation() {
+        lionPulseAnimator?.cancel()
+        val scaleX = PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.09f)
+        val scaleY = PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.09f)
+        val floatY = PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, 0f, -10f)
+        lionPulseAnimator = ObjectAnimator.ofPropertyValuesHolder(tvLionEmoji, scaleX, scaleY, floatY).apply {
+            duration = 1800
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = AccelerateDecelerateInterpolator()
+            start()
+        }
+    }
+
     private fun playEntranceAnimation() {
         homeScrollView.alpha = 0f
-        homeScrollView.translationY = 45f
+        homeScrollView.translationY = 50f
         homeScrollView.animate()
             .alpha(1f)
             .translationY(0f)
-            .setDuration(420)
+            .setDuration(450)
             .setInterpolator(DecelerateInterpolator())
             .start()
     }
 
     private fun bounceView(view: View) {
         view.animate()
-            .scaleX(0.86f)
-            .scaleY(0.86f)
-            .setDuration(85)
+            .scaleX(0.84f)
+            .scaleY(0.84f)
+            .setDuration(80)
             .withEndAction {
-                view.animate().scaleX(1f).scaleY(1f).setDuration(110).start()
+                view.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(140)
+                    .setInterpolator(OvershootInterpolator())
+                    .start()
             }
             .start()
     }
@@ -294,8 +322,16 @@ class MainActivity : AppCompatActivity() {
 
         if (webView.visibility != View.VISIBLE) {
             webView.alpha = 0f
+            webView.scaleX = 0.96f
+            webView.scaleY = 0.96f
             webView.visibility = View.VISIBLE
-            webView.animate().alpha(1f).setDuration(260).start()
+            webView.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(280)
+                .setInterpolator(DecelerateInterpolator())
+                .start()
             homeScrollView.visibility = View.GONE
         }
         webView.loadUrl(finalUrl)
@@ -422,6 +458,15 @@ class MainActivity : AppCompatActivity() {
                 )
                 lp.bottomMargin = 20
                 layoutParams = lp
+                alpha = 0f
+                translationY = 30f
+                animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setStartDelay((i * 75).toLong())
+                    .setDuration(320)
+                    .setInterpolator(DecelerateInterpolator())
+                    .start()
                 setOnClickListener {
                     bounceView(this)
                     navigateTo(url)
@@ -434,13 +479,13 @@ class MainActivity : AppCompatActivity() {
 
             val tvTitle = TextView(this).apply {
                 text = title
-                setTextColor(0xFFFFFFFF.toInt())
+                setTextColor(0xFFFFD166.toInt())
                 textSize = 15f
                 setTypeface(null, android.graphics.Typeface.BOLD)
             }
             val tvSub = TextView(this).apply {
                 text = url
-                setTextColor(0xFF7E89A6.toInt())
+                setTextColor(0xFF9AA6C4.toInt())
                 textSize = 12f
             }
 
