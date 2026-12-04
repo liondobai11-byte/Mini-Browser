@@ -65,6 +65,7 @@
                     android:layout_marginBottom="18dp">
 
                     <TextView
+                        android:id="@+id/tvLionEmoji"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="🦁"
@@ -73,11 +74,11 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="THE LION KING"
+                        android:text="THE LION KING • v0.5"
                         android:textColor="#FFD166"
                         android:textStyle="bold"
                         android:letterSpacing="0.14"
-                        android:textSize="15sp"
+                        android:textSize="14sp"
                         android:layout_marginTop="8dp"/>
 
                     <TextView
@@ -94,7 +95,7 @@
                         android:id="@+id/tvCardSubtext"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Filterlisten bereit • Shorts ausgeblendet"
+                        android:text="YouTube-Werbung &amp; Shorts blockiert"
                         android:textColor="#9AA6C4"
                         android:textSize="13sp"
                         android:layout_marginTop="2dp"/>
@@ -121,7 +122,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="+ Hinzufügen"
-                        android:textColor="#4DA6FF"
+                        android:textColor="#FFD166"
                         android:textSize="13sp"
                         android:padding="6dp"/>
                 </LinearLayout>
@@ -146,6 +147,7 @@
             android:layout_width="match_parent"
             android:layout_height="3dp"
             android:max="100"
+            android:progressDrawable="@drawable/gold_progress"
             android:visibility="gone"/>
     </FrameLayout>
 
@@ -182,7 +184,7 @@
             android:layout_weight="1"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_revert"
-            android:tint="#4DA6FF"/>
+            android:tint="#FFD166"/>
 
         <FrameLayout
             android:id="@+id/btnTabs"
@@ -199,7 +201,7 @@
                 android:background="@drawable/pill_bg"
                 android:gravity="center"
                 android:text="1"
-                android:textColor="#FFFFFF"
+                android:textColor="#FFD166"
                 android:textStyle="bold"
                 android:textSize="13sp"/>
         </FrameLayout>

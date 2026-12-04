@@ -56,7 +56,10 @@ class MainActivity : AppCompatActivity() {
         "doubleclick.net", "googlesyndication.com", "googleadservices.com",
         "adservice.google", "pagead2.googlesyndication", "amazon-adsystem.com",
         "taboola.com", "outbrain.com", "adnxs.com", "criteo.com",
-        "scorecardresearch.com", "moatads.com", "pubmatic.com", "rubiconproject.com"
+        "scorecardresearch.com", "moatads.com", "pubmatic.com", "rubiconproject.com",
+        "youtube.com/api/stats/ads", "youtube.com/pagead/", "youtube.com/ptracking",
+        "youtube.com/get_midroll_info", "googlevideo.com/initplayback?source=youtube&oad",
+        "s0.2mdn.net", "static.doubleclick.net"
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -138,6 +141,57 @@ class MainActivity : AppCompatActivity() {
             .start()
     }
 
+    private fun injectPageScripts(url: String?) {
+        if (url.isNullOrBlank()) return
+        val sb = StringBuilder("(function() {")
+
+        if (adBlockEnabled) {
+            sb.append("""
+                const adCss = document.getElementById('lion-ad-css') || document.createElement('style');
+                adCss.id = 'lion-ad-css';
+                adCss.innerHTML = `
+                    ytm-promoted-sparkles-web-renderer, ytm-promoted-video-renderer,
+                    ytd-display-ad-renderer, ytd-promoted-sparkles-web-renderer,
+                    ytm-companion-slot, #player-ads, .ytp-ad-module, .ytp-ad-overlay-container,
+                    .ad-showing .ytp-ad-text, ytm-statement-banner-renderer,
+                    [class*="ad-container"], [id*="google_ads"], iframe[src*="doubleclick"] {
+                        display: none !important;
+                    }
+                `;
+                if (!adCss.parentNode) document.head.appendChild(adCss);
+
+                if (!window.lionAdInterval) {
+                    window.lionAdInterval = setInterval(() => {
+                        const player = document.querySelector('.html5-video-player');
+                        const video = document.querySelector('video');
+                        const skipBtn = document.querySelector('.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button');
+                        if (skipBtn) skipBtn.click();
+                        if (player && player.classList.contains('ad-showing') && video) {
+                            video.muted = true;
+                            if (isFinite(video.duration) && video.duration > 0) {
+                                video.currentTime = video.duration;
+                            } else {
+                                video.playbackRate = 16.0;
+                            }
+                        }
+                    }, 350);
+                }
+            """.trimIndent())
+        }
+
+        if (hideShortsEnabled && url.contains("youtube.com")) {
+            sb.append("""
+                const shortsCss = document.getElementById('lion-shorts-css') || document.createElement('style');
+                shortsCss.id = 'lion-shorts-css';
+                shortsCss.innerHTML = 'ytm-reel-shelf-renderer, ytd-reel-shelf-renderer, ytm-pivot-bar-item-renderer:has(.pivot-shorts), a[href*="/shorts"] { display: none !important; }';
+                if (!shortsCss.parentNode) document.head.appendChild(shortsCss);
+            """.trimIndent())
+        }
+
+        sb.append("})();")
+        webView.evaluateJavascript(sb.toString(), null)
+    }
+
     private fun setupWebView() {
         webView.settings.apply {
             javaScriptEnabled = true
@@ -155,6 +209,7 @@ class MainActivity : AppCompatActivity() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 progressBar.visibility = if (newProgress in 1..99) View.VISIBLE else View.GONE
                 progressBar.progress = newProgress
+                if (newProgress >= 40) injectPageScripts(view?.url)
             }
         }
 
@@ -180,16 +235,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 updatePinStar(url)
-                if (hideShortsEnabled && url != null && url.contains("youtube.com")) {
-                    val js = """
-                        (function() {
-                            const style = document.createElement('style');
-                            style.innerHTML = 'ytm-reel-shelf-renderer, ytd-reel-shelf-renderer, ytm-pivot-bar-item-renderer:has(.pivot-shorts), a[href*="/shorts"] { display: none !important; }';
-                            document.head.appendChild(style);
-                        })();
-                    """.trimIndent()
-                    webView.evaluateJavascript(js, null)
-                }
+                injectPageScripts(url)
             }
         }
     }
@@ -287,7 +333,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showExtensionsDialog() {
         val labels = arrayOf(
-            "Werbung & Tracker blockieren",
+            "Werbung & YouTube-Ads blockieren",
             "YouTube Shorts ausblenden"
         )
         val checked = booleanArrayOf(adBlockEnabled, hideShortsEnabled)
@@ -352,7 +398,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateStatusCard() {
         val statusText = if (adBlockEnabled) "Adblocker aktiv • $blockedCount blockiert" else "Adblocker pausiert"
-        val subText = if (hideShortsEnabled) "Filterlisten bereit • Shorts ausgeblendet" else "Filterlisten bereit • Shorts sichtbar"
+        val subText = if (hideShortsEnabled) "YouTube-Werbung & Shorts blockiert" else "YouTube-Ads blockiert • Shorts sichtbar"
         tvCardHeading.text = statusText
         tvCardSubtext.text = subText
     }
@@ -364,7 +410,7 @@ class MainActivity : AppCompatActivity() {
 
         val defaults = JSONArray()
         defaults.put(JSONObject().put("title", "DuckDuckGo Suche").put("url", "https://duckduckgo.com"))
-        defaults.put(JSONObject().put("title", "YouTube (ohne Shorts)").put("url", "https://m.youtube.com"))
+        defaults.put(JSONObject().put("title", "YouTube (ohne Ads & Shorts)").put("url", "https://m.youtube.com"))
         defaults.put(JSONObject().put("title", "Wikipedia").put("url", "https://de.m.wikipedia.org"))
         prefs.edit().putString("pinned_pages", defaults.toString()).apply()
         return defaults
