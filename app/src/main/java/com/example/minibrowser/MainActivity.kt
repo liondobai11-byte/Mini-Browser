@@ -518,8 +518,8 @@ class MainActivity : AppCompatActivity() {
                 .setTitle("The Lion King")
                     when (which) {
                         0 -> showExtensionsDialog()
-                        2 -> if (webView.visibility == View.VISIBLE) webView.reload()
-                        3 -> { webView.clearCache(true); webView.clearHistory(); Toast.makeText(this, "Cache & Verlauf geleert", Toast.LENGTH_SHORT).show() }
+                        1 -> if (webView.visibility == View.VISIBLE) webView.reload()
+                        2 -> { webView.clearCache(true); webView.clearHistory(); Toast.makeText(this, "Cache & Verlauf geleert", Toast.LENGTH_SHORT).show() }
                     }
                 }
                 .show()
