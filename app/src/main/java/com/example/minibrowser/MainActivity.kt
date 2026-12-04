@@ -265,8 +265,7 @@ class MainActivity : AppCompatActivity() {
             tvCardSubtext.text = "Besuche Websites oder starte den Neon Runner."
         } else {
             tvCardHeading.text = "$shieldStatus • ${visitedHistory.size} Seiten"
-            tvCardSubtext.text = visitedHistory.take(3).joinToString("
-")
+        tvCardSubtext.text = visitedHistory.take(3).joinToString(" • ")
         }
     }
 
