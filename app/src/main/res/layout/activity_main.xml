@@ -29,19 +29,10 @@
             android:inputType="textUri"/>
 
         <ImageButton
-            android:id="@+id/btnExtensions"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/pill_bg"
-            android:src="@android:drawable/ic_menu_manage"
-            android:tint="#4DA6FF"/>
-
-        <ImageButton
             android:id="@+id/btnPinPage"
             android:layout_width="42dp"
             android:layout_height="42dp"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="8dp"
             android:background="@drawable/pill_bg"
             android:src="@android:drawable/btn_star_big_off"
             android:tint="#FFD166"/>
@@ -66,8 +57,8 @@
 
                 <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="210dp"
-                    android:layout_marginBottom="16dp">
+                    android:layout_height="220dp"
+                    android:layout_marginBottom="18dp">
 
                     <ImageView
                         android:id="@+id/ivLionHero"
@@ -96,7 +87,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="THE LION KING"
+                            android:text="THE LION KING • v0.3"
                             android:textColor="#4DA6FF"
                             android:textStyle="bold"
                             android:letterSpacing="0.12"
@@ -106,7 +97,7 @@
                             android:id="@+id/tvCardHeading"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Schild aktiv • 0 blockiert"
+                            android:text="Adblocker aktiv • 0 blockiert"
                             android:textColor="#FFFFFF"
                             android:textStyle="bold"
                             android:textSize="18sp"
@@ -116,18 +107,19 @@
                             android:id="@+id/tvCardSubtext"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Filterlisten bereit • YouTube Shorts Schutz"
+                            android:text="Filterlisten bereit • Shorts ausgeblendet"
                             android:textColor="#9AA6C4"
                             android:textSize="13sp"
                             android:layout_marginTop="2dp"/>
                     </LinearLayout>
                 </FrameLayout>
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginBottom="8dp">
+                    android:layout_marginBottom="10dp">
 
                     <TextView
                         android:layout_width="0dp"
@@ -142,7 +134,7 @@
                         android:id="@+id/tvAddCustomPin"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="+ Seite hinzufügen"
+                        android:text="+ Hinzufügen"
                         android:textColor="#4DA6FF"
                         android:textSize="13sp"
                         android:padding="6dp"/>
@@ -152,34 +144,7 @@
                     android:id="@+id/pinnedContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:layout_marginBottom="16dp"/>
-
-                <LinearLayout
-                    android:id="@+id/cardExtensionsQuick"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:background="@drawable/card_bg"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Erweiterungen &amp; Schutz"
-                        android:textColor="#FFFFFF"
-                        android:textStyle="bold"
-                        android:textSize="15sp"/>
-
-                    <TextView
-                        android:id="@+id/tvExtensionSummary"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Tippe hier für Adblocker, Filterlisten &amp; YouTube Shorts Blocker"
-                        android:textColor="#9AA6C4"
-                        android:textSize="13sp"
-                        android:layout_marginTop="4dp"/>
-                </LinearLayout>
+                    android:orientation="vertical"/>
             </LinearLayout>
         </ScrollView>
 

@@ -33,7 +33,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var progressBar: ProgressBar
     private lateinit var tvCardHeading: TextView
     private lateinit var tvCardSubtext: TextView
-    private lateinit var tvExtensionSummary: TextView
     private lateinit var tvTabCount: TextView
     private lateinit var pinnedContainer: LinearLayout
     private lateinit var btnPinPage: ImageButton
@@ -59,7 +58,6 @@ class MainActivity : AppCompatActivity() {
         progressBar = findViewById(R.id.progressBar)
         tvCardHeading = findViewById(R.id.tvCardHeading)
         tvCardSubtext = findViewById(R.id.tvCardSubtext)
-        tvExtensionSummary = findViewById(R.id.tvExtensionSummary)
         tvTabCount = findViewById(R.id.tvTabCount)
         pinnedContainer = findViewById(R.id.pinnedContainer)
         btnPinPage = findViewById(R.id.btnPinPage)
@@ -394,8 +392,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupTopButtons() {
-        findViewById<ImageButton>(R.id.btnExtensions).setOnClickListener { showExtensionsDialog() }
-        findViewById<LinearLayout>(R.id.cardExtensionsQuick).setOnClickListener { showExtensionsDialog() }
         findViewById<TextView>(R.id.tvAddCustomPin).setOnClickListener { showAddPinDialog() }
 
         btnPinPage.setOnClickListener {
@@ -506,7 +502,6 @@ class MainActivity : AppCompatActivity() {
         tvCardHeading.text = "$shield • $blockedAdsCount blockiert"
         val shortsText = if (blockYoutubeShorts) "Shorts ausgeblendet" else "Shorts sichtbar"
         tvCardSubtext.text = "${blockedDomains.size} Filter-Domains • $shortsText"
-        tvExtensionSummary.text = "Adblocker: ${if (adblockEnabled) "AN" else "AUS"}  •  YouTube Shorts Block: ${if (blockYoutubeShorts) "AN" else "AUS"}"
     }
 
     private fun setupBottomNavigation() {
@@ -521,10 +516,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<ImageButton>(R.id.btnNavMenu).setOnClickListener {
             AlertDialog.Builder(this)
                 .setTitle("The Lion King")
-                .setItems(arrayOf("Erweiterungen (Adblocker & Shorts)", "Aktuelle Seite auf Startseite anheften", "Seite neu laden", "Verlauf & Cache leeren")) { _, which ->
                     when (which) {
                         0 -> showExtensionsDialog()
-                        1 -> btnPinPage.performClick()
                         2 -> if (webView.visibility == View.VISIBLE) webView.reload()
                         3 -> { webView.clearCache(true); webView.clearHistory(); Toast.makeText(this, "Cache & Verlauf geleert", Toast.LENGTH_SHORT).show() }
                     }
