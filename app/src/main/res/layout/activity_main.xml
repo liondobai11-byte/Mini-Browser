@@ -2,146 +2,58 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_app_glow"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:background="#0B0D12">
 
-    <!-- OBERE TAB-LEISTE -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="58dp"
+        android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingHorizontal="12dp"
-        android:paddingTop="6dp">
-
-        <LinearLayout
-            android:id="@+id/tabActivePill"
-            android:layout_width="165dp"
-            android:layout_height="36dp"
-            android:background="@drawable/bg_tab_active"
-            android:gravity="center_vertical"
-            android:paddingHorizontal="10dp">
-
-            <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:src="@drawable/ic_smiley_neon" />
-
-            <TextView
-                android:id="@+id/tvTabTitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Neuer Tab"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/btnCloseTab"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:gravity="center"
-                android:text="✕"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/btnNewTab"
-            android:layout_width="34dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="6dp"
-            android:gravity="center"
-            android:text="+"
-            android:textColor="@color/neon_cyan"
-            android:textSize="22sp" />
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <!-- VPN SCHNELL-BUTTON -->
-        <TextView
-            android:id="@+id/btnVpnShortcut"
-            android:layout_width="wrap_content"
-            android:layout_height="30dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_tab_active"
-            android:gravity="center"
-            android:paddingHorizontal="10dp"
-            android:text="🔑 VPN"
-            android:textColor="@color/neon_cyan"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/btnTopMenu"
-            android:layout_width="30dp"
-            android:layout_height="36dp"
-            android:gravity="center"
-            android:text="⋮"
-            android:textColor="@color/neon_cyan"
-            android:textSize="20sp" />
-    </LinearLayout>
-
-    <!-- ADRESSLEISTE OBEN -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:layout_marginHorizontal="12dp"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/bg_pill_dark"
-        android:gravity="center_vertical"
-        android:paddingHorizontal="14dp">
-
-        <!-- ADBLOCK SCHILD -->
-        <TextView
-            android:id="@+id/btnAdblockToggle"
-            android:layout_width="wrap_content"
-            android:layout_height="28dp"
-            android:gravity="center"
-            android:text="🛡 AN"
-            android:textColor="@color/neon_green"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+        android:paddingHorizontal="10dp"
+        android:background="#0B0D12">
 
         <EditText
-            android:id="@+id/etTopUrl"
+            android:id="@+id/etUrl"
             android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginHorizontal="10dp"
+            android:layout_height="42dp"
             android:layout_weight="1"
-            android:background="@null"
-            android:hint="Suche oder Adresse eingeben"
-            android:imeOptions="actionGo"
-            android:inputType="textUri"
+            android:background="@drawable/pill_bg"
+            android:hint="Suchen oder URL eingeben..."
+            android:textColor="#FFFFFF"
+            android:textColorHint="#7E89A6"
+            android:textSize="14sp"
+            android:paddingHorizontal="16dp"
             android:singleLine="true"
-            android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_secondary"
-            android:textSize="14sp" />
+            android:imeOptions="actionGo"
+            android:inputType="textUri"/>
 
-        <TextView
-            android:id="@+id/btnBookmark"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:gravity="center"
-            android:text="☆"
-            android:textColor="@color/neon_cyan"
-            android:textSize="18sp" />
+        <ImageButton
+            android:id="@+id/btnExtensions"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/pill_bg"
+            android:src="@android:drawable/ic_menu_manage"
+            android:tint="#4DA6FF"/>
+
+        <ImageButton
+            android:id="@+id/btnPinPage"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/pill_bg"
+            android:src="@android:drawable/btn_star_big_off"
+            android:tint="#FFD166"/>
     </LinearLayout>
 
-    <!-- CONTENT-BEREICH: STARTSEITE ODER WEBVIEW -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- 1. STARTSEITEN-MENÜ -->
         <ScrollView
-            android:id="@+id/homeScreenContainer"
+            android:id="@+id/homeScrollView"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:fillViewport="true">
@@ -149,348 +61,205 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingHorizontal="18dp">
+                android:padding="16dp">
 
-                <ImageView
-                    android:id="@+id/ivHomeLogo"
-                    android:layout_width="115dp"
-                    android:layout_height="115dp"
-                    android:layout_marginTop="28dp"
-                    android:layout_marginBottom="24dp"
-                    android:src="@drawable/ic_smiley_neon" />
-
-                <LinearLayout
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="50dp"
-                    android:background="@drawable/bg_pill_dark"
-                    android:gravity="center_vertical"
-                    android:paddingHorizontal="16dp">
+                    android:layout_height="210dp"
+                    android:layout_marginBottom="16dp">
 
-                    <TextView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:gravity="center"
-                        android:text="G"
-                        android:textColor="#4285F4"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-
-                    <EditText
-                        android:id="@+id/etCenterSearch"
-                        android:layout_width="0dp"
+                    <ImageView
+                        android:id="@+id/ivLionHero"
+                        android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:layout_marginHorizontal="12dp"
-                        android:layout_weight="1"
-                        android:background="@null"
-                        android:hint="Mit Google suchen"
-                        android:imeOptions="actionSearch"
-                        android:inputType="text"
-                        android:singleLine="true"
-                        android:textColor="@color/text_primary"
-                        android:textColorHint="@color/text_secondary"
-                        android:textSize="15sp" />
+                        android:src="@drawable/lion_logo"
+                        android:scaleType="centerCrop"/>
 
-                    <TextView
-                        android:id="@+id/btnCenterSearchGo"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:gravity="center"
-                        android:text="→"
-                        android:textColor="@color/neon_cyan"
-                        android:textSize="20sp" />
-                </LinearLayout>
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/lion_fade_horizontal"/>
 
-                <!-- 5 SCHNELLZUGRIFF-KACHELN -->
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/lion_fade_vertical"/>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="bottom"
+                        android:orientation="vertical"
+                        android:padding="12dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="THE LION KING"
+                            android:textColor="#4DA6FF"
+                            android:textStyle="bold"
+                            android:letterSpacing="0.12"
+                            android:textSize="12sp"/>
+
+                        <TextView
+                            android:id="@+id/tvCardHeading"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Schild aktiv • 0 blockiert"
+                            android:textColor="#FFFFFF"
+                            android:textStyle="bold"
+                            android:textSize="18sp"
+                            android:layout_marginTop="2dp"/>
+
+                        <TextView
+                            android:id="@+id/tvCardSubtext"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Filterlisten bereit • YouTube Shorts Schutz"
+                            android:textColor="#9AA6C4"
+                            android:textSize="13sp"
+                            android:layout_marginTop="2dp"/>
+                    </LinearLayout>
+                </FrameLayout>
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="22dp"
                     android:orientation="horizontal"
-                    android:weightSum="5">
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="8dp">
 
-                    <LinearLayout
-                        android:id="@+id/tileYoutube"
+                    <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:gravity="center"
-                        android:orientation="vertical">
+                        android:text="Angeheftete Seiten"
+                        android:textColor="#FFFFFF"
+                        android:textStyle="bold"
+                        android:textSize="15sp"/>
 
-                        <TextView
-                            android:layout_width="54dp"
-                            android:layout_height="54dp"
-                            android:background="@drawable/bg_tile"
-                            android:gravity="center"
-                            android:text="▶"
-                            android:textColor="#FF0033"
-                            android:textSize="20sp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:text="YouTube"
-                            android:textColor="@color/text_primary"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/tileTwitch"
-                        android:layout_width="0dp"
+                    <TextView
+                        android:id="@+id/tvAddCustomPin"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="54dp"
-                            android:layout_height="54dp"
-                            android:background="@drawable/bg_tile"
-                            android:gravity="center"
-                            android:text="💬"
-                            android:textColor="#9146FF"
-                            android:textSize="20sp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:text="Twitch"
-                            android:textColor="@color/text_primary"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/tileReddit"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="54dp"
-                            android:layout_height="54dp"
-                            android:background="@drawable/bg_tile"
-                            android:gravity="center"
-                            android:text="👽"
-                            android:textColor="#FF4500"
-                            android:textSize="20sp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:text="Reddit"
-                            android:textColor="@color/text_primary"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/tileDiscord"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="54dp"
-                            android:layout_height="54dp"
-                            android:background="@drawable/bg_tile"
-                            android:gravity="center"
-                            android:text="🎮"
-                            android:textColor="#5865F2"
-                            android:textSize="20sp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:text="Discord"
-                            android:textColor="@color/text_primary"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/tileMiniGame"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="54dp"
-                            android:layout_height="54dp"
-                            android:background="@drawable/bg_tile"
-                            android:gravity="center"
-                            android:text="🦖"
-                            android:textSize="22sp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:gravity="center"
-                            android:text="Runner"
-                            android:textColor="@color/neon_cyan"
-                            android:textSize="11sp" />
-                    </LinearLayout>
+                        android:text="+ Seite hinzufügen"
+                        android:textColor="#4DA6FF"
+                        android:textSize="13sp"
+                        android:padding="6dp"/>
                 </LinearLayout>
 
-                <!-- TABS: TOP-SEITEN / VERLAUF / LESEZEICHEN -->
                 <LinearLayout
+                    android:id="@+id/pinnedContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="24dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/tabTopSites"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:paddingBottom="6dp"
-                        android:text="🔥 Top-Seiten"
-                        android:textColor="@color/neon_cyan"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tabHistory"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="20dp"
-                        android:paddingBottom="6dp"
-                        android:text="🕒 Verlauf"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/tabBookmarks"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="20dp"
-                        android:paddingBottom="6dp"
-                        android:text="🔖 Lesezeichen"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:background="#2242E8FF" />
-
-                <!-- STATUS-KARTE UNTEN -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="115dp"
-                    android:layout_marginTop="14dp"
-                    android:layout_marginBottom="16dp"
-                    android:background="@drawable/bg_tile"
-                    android:gravity="center"
                     android:orientation="vertical"
+                    android:layout_marginBottom="16dp"/>
+
+                <LinearLayout
+                    android:id="@+id/cardExtensionsQuick"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/card_bg"
                     android:padding="16dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🛡"
-                        android:textColor="@color/neon_cyan"
-                        android:textSize="22sp" />
+                        android:text="Erweiterungen &amp; Schutz"
+                        android:textColor="#FFFFFF"
+                        android:textStyle="bold"
+                        android:textSize="15sp"/>
 
                     <TextView
-                        android:id="@+id/tvCardHeading"
+                        android:id="@+id/tvExtensionSummary"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Adblocker aktiv (0 blockiert)"
-                        android:textColor="@color/text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvCardSubtext"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Besuche Websites oder starte den Neon Runner."
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
+                        android:text="Tippe hier für Adblocker, Filterlisten &amp; YouTube Shorts Blocker"
+                        android:textColor="#9AA6C4"
+                        android:textSize="13sp"
+                        android:layout_marginTop="4dp"/>
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>
 
-        <!-- 2. ECHTER WEBVIEW -->
         <WebView
             android:id="@+id/webView"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:visibility="gone" />
+            android:visibility="gone"/>
+
+        <ProgressBar
+            android:id="@+id/progressBar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:max="100"
+            android:visibility="gone"/>
     </FrameLayout>
 
-    <!-- UNTERE NAVIGATIONSLEISTE -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:background="@drawable/bg_bottom_bar"
-        android:gravity="center"
+        android:layout_height="54dp"
         android:orientation="horizontal"
-        android:weightSum="5">
+        android:gravity="center"
+        android:background="#0F131C"
+        android:paddingHorizontal="8dp">
 
-        <TextView
+        <ImageButton
             android:id="@+id/btnNavBack"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:gravity="center"
-            android:text="←"
-            android:textColor="@color/neon_cyan"
-            android:textSize="22sp" />
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@android:drawable/ic_media_previous"
+            android:tint="#FFFFFF"/>
 
-        <TextView
+        <ImageButton
             android:id="@+id/btnNavForward"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:gravity="center"
-            android:text="→"
-            android:textColor="@color/text_secondary"
-            android:textSize="22sp" />
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@android:drawable/ic_media_next"
+            android:tint="#FFFFFF"/>
 
-        <TextView
+        <ImageButton
             android:id="@+id/btnNavHome"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:gravity="center"
-            android:text="⌂"
-            android:textColor="@color/neon_cyan"
-            android:textSize="24sp" />
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@android:drawable/ic_menu_revert"
+            android:tint="#4DA6FF"/>
 
-        <TextView
-            android:id="@+id/btnNavTabs"
+        <FrameLayout
+            android:id="@+id/btnTabs"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:gravity="center"
-            android:text="[1]"
-            android:textColor="@color/neon_cyan"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:background="?attr/selectableItemBackgroundBorderless">
 
-        <TextView
+            <TextView
+                android:id="@+id/tvTabCount"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_gravity="center"
+                android:background="@drawable/pill_bg"
+                android:gravity="center"
+                android:text="1"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold"
+                android:textSize="13sp"/>
+        </FrameLayout>
+
+        <ImageButton
             android:id="@+id/btnNavMenu"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:gravity="center"
-            android:text="☰"
-            android:textColor="@color/neon_cyan"
-            android:textSize="20sp" />
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@android:drawable/ic_menu_more"
+            android:tint="#FFFFFF"/>
     </LinearLayout>
 </LinearLayout>
