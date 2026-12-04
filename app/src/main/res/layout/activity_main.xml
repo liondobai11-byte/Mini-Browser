@@ -131,8 +131,8 @@
             </LinearLayout>
         </ScrollView>
 
-        <WebView
-            android:id="@+id/webView"
+        <FrameLayout
+            android:id="@+id/tabContainer"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:visibility="gone"/>
