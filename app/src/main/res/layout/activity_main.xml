@@ -55,64 +55,50 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
-                <FrameLayout
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="220dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:background="@drawable/card_bg"
+                    android:padding="22dp"
                     android:layout_marginBottom="18dp">
 
-                    <ImageView
-                        android:id="@+id/ivLionHero"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:src="@drawable/lion_logo"
-                        android:scaleType="centerCrop"/>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:background="@drawable/lion_fade_horizontal"/>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:background="@drawable/lion_fade_vertical"/>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="bottom"
-                        android:orientation="vertical"
-                        android:padding="12dp">
+                        android:text="🦁"
+                        android:textSize="64sp"/>
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="THE LION KING • v0.3"
-                            android:textColor="#4DA6FF"
-                            android:textStyle="bold"
-                            android:letterSpacing="0.12"
-                            android:textSize="12sp"/>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="THE LION KING"
+                        android:textColor="#FFD166"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.14"
+                        android:textSize="15sp"
+                        android:layout_marginTop="8dp"/>
 
-                        <TextView
-                            android:id="@+id/tvCardHeading"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Adblocker aktiv • 0 blockiert"
-                            android:textColor="#FFFFFF"
-                            android:textStyle="bold"
-                            android:textSize="18sp"
-                            android:layout_marginTop="2dp"/>
+                    <TextView
+                        android:id="@+id/tvCardHeading"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Adblocker aktiv • 0 blockiert"
+                        android:textColor="#FFFFFF"
+                        android:textStyle="bold"
+                        android:textSize="16sp"
+                        android:layout_marginTop="6dp"/>
 
-                        <TextView
-                            android:id="@+id/tvCardSubtext"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Filterlisten bereit • Shorts ausgeblendet"
-                            android:textColor="#9AA6C4"
-                            android:textSize="13sp"
-                            android:layout_marginTop="2dp"/>
-                    </LinearLayout>
-                </FrameLayout>
+                    <TextView
+                        android:id="@+id/tvCardSubtext"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Filterlisten bereit • Shorts ausgeblendet"
+                        android:textColor="#9AA6C4"
+                        android:textSize="13sp"
+                        android:layout_marginTop="2dp"/>
+                </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
