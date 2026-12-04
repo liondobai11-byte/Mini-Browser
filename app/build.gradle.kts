@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.minibrowser"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.2"
+        versionCode 10= 1
+        versionName = "1.0.0"
     }
 
     buildTypes {
