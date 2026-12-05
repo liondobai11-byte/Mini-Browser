@@ -1761,7 +1761,7 @@ class MainActivity : AppCompatActivity() {
             if (accentHex.isNotEmpty()) {
                 val col = Color.parseColor(accentHex)
                 findViewById<TextView>(R.id.tvBrandTitle)?.setTextColor(col)
-                findViewById<TextView>(R.id.tvLionEmoji)?.setTextColor(col)
+                findViewById<android.widget.ImageView>(R.id.tvLionEmoji)?.setColorFilter(col)
             }
         } catch (_: Exception) {}
     }
@@ -2013,7 +2013,7 @@ class MainActivity : AppCompatActivity() {
                     currentAccent = cHex
                     val col = Color.parseColor(cHex)
                     findViewById<TextView>(R.id.tvBrandTitle)?.setTextColor(col)
-                    findViewById<TextView>(R.id.tvLionEmoji)?.setTextColor(col)
+                    findViewById<android.widget.ImageView>(R.id.tvLionEmoji)?.setColorFilter(col)
                 }
             })
         }
@@ -2330,7 +2330,10 @@ class MainActivity : AppCompatActivity() {
         val accentHex = prefs.getString("custom_tile_accent", "#FFC107") ?: "#FFC107"
 
         if (logoSym.isNotEmpty()) {
-            findViewById<TextView>(R.id.tvLionEmoji)?.text = logoSym
+            findViewById<TextView>(R.id.tvBrandTitle)?.let { tv ->
+                val rawTitle = tv.text.toString().replace(Regex("^[👑🦁⚡🎮🔥🚀💎🐺]\s*"), "")
+                tv.text = "$logoSym $rawTitle"
+            }
         }
         if (customTitle.isNotEmpty()) {
             findViewById<TextView>(R.id.tvBrandTitle)?.text = customTitle
