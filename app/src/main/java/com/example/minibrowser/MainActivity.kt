@@ -662,7 +662,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         tabs.forEachIndexed { index, tab ->
-            val isActive = (index == currentTabIndex)
+            val isActive = (index == activeTabIndex)
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 background = GradientDrawable().apply {
