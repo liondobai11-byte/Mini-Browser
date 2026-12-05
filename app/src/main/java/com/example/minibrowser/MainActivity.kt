@@ -82,6 +82,7 @@ class MainActivity : AppCompatActivity() {
     private var customVideoView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var selectedSearchEngine = "DuckDuckGo"
+    private var userName = ""
     private var gamingModeEnabled = false
     private var desktopModeEnabled = false
     private var currentTheme = "gold"
@@ -100,6 +101,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         selectedSearchEngine = getSharedPreferences("LionKingPrefs", MODE_PRIVATE).getString("search_engine", "DuckDuckGo") ?: "DuckDuckGo"
+        userName = getSharedPreferences("LionKingPrefs", MODE_PRIVATE).getString("user_name", "") ?: ""
         setContentView(R.layout.activity_main)
 
         rootContainer = findViewById(R.id.rootContainer)
@@ -128,6 +130,7 @@ class MainActivity : AppCompatActivity() {
         renderPinnedGrid()
         updateStatusCard()
         startLionAnimation()
+        setupUserProfile()
         playEntranceAnimation()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -261,10 +264,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateGamingBadge() {
         if (gamingModeEnabled) {
-            tvGamingBadge.text = "🎮 Gaming: AN"
+            tvGamingBadge.text = "Gaming: AN"
             tvGamingBadge.setTextColor(getAccentColor())
         } else {
-            tvGamingBadge.text = "🎮 Gaming: AUS"
+            tvGamingBadge.text = "Gaming: AUS"
             tvGamingBadge.setTextColor(Color.parseColor("#9AA6C4"))
         }
     }
@@ -589,172 +592,211 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun optimizeTabMemory() {
+        val active = currentTab()
+        tabs.forEach { tab ->
+            if (tab == active) {
+                tab.webView.onResume()
+            } else {
+                tab.webView.onPause()
+            }
+        }
+    }
+
     private fun showTabSwitcherSheet() {
-        val dialog = Dialog(this)
+        optimizeTabMemory()
+        val dialog = Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val accent = getAccentColor()
 
-        val sheet = LinearLayout(this).apply {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(36, 26, 36, 36)
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#141824"))
-                cornerRadii = floatArrayOf(48f, 48f, 48f, 48f, 0f, 0f, 0f, 0f)
-            }
+            setBackgroundColor(Color.parseColor("#0B0D12"))
         }
 
-        val handle = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(96, 10).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                bottomMargin = 22
-            }
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#4A5568"))
-                cornerRadius = 10f
-            }
-        }
-        sheet.addView(handle)
-
+        // Kopfzeile
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(4, 0, 4, 20)
+            setBackgroundColor(Color.parseColor("#0F131C"))
+            setPadding(28, 26, 28, 26)
         }
-        val title = TextView(this).apply {
-            text = "🦁 Geöffnete Tabs (${tabs.size})"
-            setTextColor(accent)
-            textSize = 17f
+        val btnCloseSheet = TextView(this).apply {
+            text = "←"
+            setTextColor(Color.WHITE)
+            textSize = 22f
+            setPadding(8, 4, 24, 4)
+            setOnClickListener { dialog.dismiss() }
+        }
+        val tvTitle = TextView(this).apply {
+            text = "Geöffnete Tabs (${tabs.size})"
+            setTextColor(Color.WHITE)
+            textSize = 18f
             setTypeface(null, android.graphics.Typeface.BOLD)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val btnCloseAll = TextView(this).apply {
-            text = "Alle schließen"
-            setTextColor(Color.parseColor("#FF5964"))
-            textSize = 12f
+        val tvRamBadge = TextView(this).apply {
+            text = "RAM-Sparer AKTIV"
+            setTextColor(accent)
+            textSize = 11f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setPadding(24, 12, 24, 12)
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#222736"))
-                cornerRadius = 24f
+                setColor(Color.parseColor("#182030"))
+                cornerRadius = 20f
             }
-            setOnClickListener {
-                dialog.dismiss()
-                closeAllTabs()
-            }
+            setPadding(20, 10, 20, 10)
         }
-        header.addView(title)
-        header.addView(btnCloseAll)
-        sheet.addView(header)
+        header.addView(btnCloseSheet)
+        header.addView(tvTitle)
+        header.addView(tvRamBadge)
+        root.addView(header)
 
-        val listScroll = ScrollView(this).apply {
+        // 2-Spalten Karten-Raster
+        val scroll = android.widget.ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
             )
         }
-        val listLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        val grid = android.widget.GridLayout(this).apply {
+            columnCount = 2
+            setPadding(20, 20, 20, 20)
         }
 
-        tabs.forEachIndexed { idx, tab ->
-            val isSelected = idx == activeTabIndex
+        tabs.forEachIndexed { index, tab ->
+            val isActive = (index == currentTabIndex)
             val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor("#141923"))
+                    cornerRadius = 28f
+                    setStroke(if (isActive) 4 else 2, if (isActive) accent else Color.parseColor("#232B3B"))
+                }
+                setPadding(24, 22, 24, 24)
+                layoutParams = android.widget.GridLayout.LayoutParams().apply {
+                    width = 0
+                    height = android.widget.GridLayout.LayoutParams.WRAP_CONTENT
+                    columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
+                    setMargins(10, 10, 10, 10)
+                }
+                setOnClickListener {
+                    switchToTab(index)
+                    optimizeTabMemory()
+                    dialog.dismiss()
+                }
+            }
+
+            val topRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(28, 22, 20, 22)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = 16 }
-                background = GradientDrawable().apply {
-                    setColor(if (isSelected) Color.parseColor("#22293A") else Color.parseColor("#1B202E"))
-                    cornerRadius = 28f
-                    if (isSelected) {
-                        setStroke(3, accent)
-                    }
-                }
-                setOnClickListener {
-                    dialog.dismiss()
-                    switchToTab(idx)
-                }
             }
-
-            val icon = TextView(this).apply {
-                text = if (tab.isHome) "🏠" else "🌐"
-                textSize = 20f
-                setPadding(0, 0, 22, 0)
-            }
-
-            val textCol = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
+            val tvStatus = TextView(this).apply {
+                text = if (isActive) "AKTIV" else "RUHEMODUS"
+                setTextColor(if (isActive) accent else Color.parseColor("#7E89A6"))
+                textSize = 10f
+                setTypeface(null, android.graphics.Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
-            val tvTitle = TextView(this).apply {
-                text = if (tab.isHome) "Startseite (The Lion King)" else tab.title
-                setTextColor(if (isSelected) accent else Color.WHITE)
-                textSize = 14f
+            val btnCloseTab = TextView(this).apply {
+                text = "×"
+                setTextColor(Color.parseColor("#9AA6C4"))
+                textSize = 18f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-            }
-            val tvSub = TextView(this).apply {
-                text = if (tab.isHome) "Xbox • YouTube • GitHub" else tab.url
-                setTextColor(Color.parseColor("#8A96B2"))
-                textSize = 11f
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-            }
-            textCol.addView(tvTitle)
-            textCol.addView(tvSub)
-
-            val btnClose = TextView(this).apply {
-                text = "✕"
-                setTextColor(Color.parseColor("#CBD5E1"))
-                textSize = 16f
-                gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(76, 76)
+                setPadding(16, 0, 4, 0)
                 setOnClickListener {
+                    closeTab(index)
+                    optimizeTabMemory()
                     dialog.dismiss()
-                    closeTab(idx)
+                    if (tabs.isNotEmpty()) showTabSwitcherSheet()
                 }
             }
+            topRow.addView(tvStatus)
+            topRow.addView(btnCloseTab)
 
-            card.addView(icon)
-            card.addView(textCol)
-            card.addView(btnClose)
-            listLayout.addView(card)
+            val tvCardTitle = TextView(this).apply {
+                text = tab.title.ifBlank { "Startseite" }
+                setTextColor(Color.WHITE)
+                textSize = 14f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, 16, 0, 8)
+            }
+
+            val rawUrl = tab.webView.url ?: ""
+            val domain = try {
+                if (rawUrl.isBlank()) "thelionking://home" else android.net.Uri.parse(rawUrl).host ?: rawUrl
+            } catch (e: Exception) { "Startseite" }
+
+            val tvDomain = TextView(this).apply {
+                text = domain
+                setTextColor(Color.parseColor("#7E89A6"))
+                textSize = 11.5f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }
+
+            card.addView(topRow)
+            card.addView(tvCardTitle)
+            card.addView(tvDomain)
+            grid.addView(card)
         }
 
-        listScroll.addView(listLayout)
-        sheet.addView(listScroll)
+        scroll.addView(grid)
+        root.addView(scroll)
 
-        val btnNewTab = TextView(this).apply {
-            text = "＋  Neuer Tab"
+        // Untere Aktionsleiste
+        val bottomBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(Color.parseColor("#0F131C"))
+            setPadding(24, 20, 24, 24)
+        }
+        val btnNew = TextView(this).apply {
+            text = "+ Neuer Tab"
             setTextColor(Color.parseColor("#0B0D12"))
-            textSize = 15f
+            textSize = 14f
             setTypeface(null, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
-            setPadding(0, 26, 0, 26)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = 14 }
             background = GradientDrawable().apply {
                 setColor(accent)
-                cornerRadius = 32f
+                cornerRadius = 24f
+            }
+            setPadding(24, 24, 24, 24)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = 12
             }
             setOnClickListener {
                 dialog.dismiss()
                 createNewTab(switchTo = true)
+                optimizeTabMemory()
             }
         }
-        sheet.addView(btnNewTab)
-
-        dialog.setContentView(sheet)
-        dialog.window?.apply {
-            setBackgroundDrawableResource(android.R.color.transparent)
-            setGravity(Gravity.BOTTOM)
-            setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
+        val btnCloseAll = TextView(this).apply {
+            text = "Alle schließen"
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#1A202E"))
+                cornerRadius = 24f
+            }
+            setPadding(24, 24, 24, 24)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = 12
+            }
+            setOnClickListener {
+                while (tabs.size > 1) {
+                    closeTab(tabs.size - 1)
+                }
+                showHome()
+                optimizeTabMemory()
+                dialog.dismiss()
+            }
         }
+        bottomBar.addView(btnNew)
+        bottomBar.addView(btnCloseAll)
+        root.addView(bottomBar)
+
+        dialog.setContentView(root)
         dialog.show()
     }
 
@@ -782,7 +824,7 @@ class MainActivity : AppCompatActivity() {
         sheet.addView(handle)
 
         val titleView = TextView(this).apply {
-            text = "🦁 The Lion King • Schnellmenü"
+            text = "The Lion King • Schnellmenü"
             setTextColor(getAccentColor())
             textSize = 16f
             setTypeface(null, android.graphics.Typeface.BOLD)
@@ -800,26 +842,27 @@ class MainActivity : AppCompatActivity() {
 
         data class MenuTile(val icon: String, val label: String, val action: () -> Unit)
         val tiles = listOf(
-            MenuTile("➕", "Neuer Tab") { dialog.dismiss(); createNewTab(switchTo = true) },
-            MenuTile("🖥️", if (isFullscreenMode) "Vollbild AN" else "Vollbild AUS") {
+            MenuTile("+", "Neuer Tab") { dialog.dismiss(); createNewTab(switchTo = true) },
+            MenuTile("⚙", "Einstellungen") { dialog.dismiss(); showFullSettingsDialog() },
+            MenuTile("[ ]", if (isFullscreenMode) "Vollbild AN" else "Vollbild AUS") {
                 isFullscreenMode = !isFullscreenMode
                 applyFullscreenMode(isFullscreenMode)
                 dialog.dismiss()
             },
-            MenuTile("🔍", "Suche: $selectedSearchEngine") {
+            MenuTile("?", "Suche: $selectedSearchEngine") {
                 dialog.dismiss()
                 showSearchEngineDialog()
             },
-            MenuTile("🎨", "Farben") { dialog.dismiss(); showColorPickerDialog() },
-            MenuTile("🎮", if (gamingModeEnabled) "Gaming AN" else "Gaming AUS") {
+            MenuTile("#", "Farben") { dialog.dismiss(); showColorPickerDialog() },
+            MenuTile("G", if (gamingModeEnabled) "Gaming AN" else "Gaming AUS") {
                 gamingModeEnabled = !gamingModeEnabled
                 saveSettings()
                 applyGamingMode(showToast = true)
                 dialog.dismiss()
             },
-            MenuTile("🛡️", "Adblocker") { dialog.dismiss(); showExtensionsDialog() },
-            MenuTile("🔵", "Bluetooth") { dialog.dismiss(); openBluetoothSettings() },
-            MenuTile("🖥️", if (desktopModeEnabled) "Mobil-Seite" else "Desktop-Seite") {
+            MenuTile("S", "Adblocker") { dialog.dismiss(); showExtensionsDialog() },
+            MenuTile("B", "Bluetooth") { dialog.dismiss(); openBluetoothSettings() },
+            MenuTile("PC", if (desktopModeEnabled) "Mobil-Seite" else "Desktop-Seite") {
                 desktopModeEnabled = !desktopModeEnabled
                 val ua = if (desktopModeEnabled) {
                     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -832,18 +875,18 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, if (desktopModeEnabled) "Desktop-Ansicht aktiv" else "Mobile Ansicht aktiv", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             },
-            MenuTile("🔄", "Neu laden") {
+            MenuTile("↻", "Neu laden") {
                 val tab = currentTab()
                 if (!tab.isHome) tab.webView.reload()
                 dialog.dismiss()
             },
-            MenuTile("⭐", "Startseite Reset") {
+            MenuTile("★", "Startseite Reset") {
                 getSharedPreferences("lion_prefs", Context.MODE_PRIVATE).edit().remove("pinned_pages").apply()
                 renderPinnedGrid()
                 Toast.makeText(this, "Xbox, YouTube & GitHub wiederhergestellt", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             },
-            MenuTile("🧹", "Cache leeren") {
+            MenuTile("×", "Cache leeren") {
                 tabs.forEach { it.webView.clearCache(true) }
                 blockedCount = 0
                 updateStatusCard()
@@ -1004,7 +1047,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateStatusCard() {
-        val statusText = if (adBlockEnabled) "🛡️ $blockedCount Ads & Tracker blockiert" else "🛡️ Adblocker pausiert"
+        val statusText = if (adBlockEnabled) "$blockedCount Ads & Tracker blockiert" else "🛡️ Adblocker pausiert"
         val subText = if (hideShortsEnabled) "YouTube-Ads & Shorts dauerhaft gefiltert" else "YouTube-Ads gefiltert • Shorts sichtbar"
         tvCardHeading.text = statusText
         tvCardSubtext.text = subText
@@ -1229,6 +1272,193 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton("Abbrechen", null)
             .show()
+    }
+
+
+    private fun setupUserProfile() {
+        val tvGreeting = findViewById<TextView>(R.id.tvUserGreeting)
+        updateGreetingText()
+        tvGreeting?.setOnClickListener { showUsernameDialog(isFirstSetup = false) }
+        if (userName.isBlank()) {
+            showUsernameDialog(isFirstSetup = true)
+        }
+    }
+
+    private fun updateGreetingText() {
+        val tvGreeting = findViewById<TextView>(R.id.tvUserGreeting) ?: return
+        tvGreeting.text = if (userName.isNotBlank()) "Willkommen zurück, $userName" else "Tippe hier, um deinen Namen festzulegen"
+    }
+
+    private fun showUsernameDialog(isFirstSetup: Boolean) {
+        val input = EditText(this).apply {
+            hint = "Dein Benutzername (z. B. Liocraft)"
+            setText(userName)
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#7E89A6"))
+            setPadding(48, 36, 48, 36)
+        }
+        val builder = android.app.AlertDialog.Builder(this)
+            .setTitle(if (isFirstSetup) "Profil einrichten" else "Benutzername ändern")
+            .setMessage("Wie möchtest du im Browser begrüßt werden?")
+            .setView(input)
+            .setPositiveButton("Speichern") { _, _ ->
+                val entered = input.text.toString().trim()
+                if (entered.isNotEmpty()) {
+                    userName = entered
+                    getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+                        .edit().putString("user_name", userName).apply()
+                    updateGreetingText()
+                }
+            }
+        if (!isFirstSetup) {
+            builder.setNegativeButton("Abbrechen", null)
+        } else {
+            builder.setNegativeButton("Später", null)
+        }
+        builder.show()
+    }
+
+
+    private fun showFullSettingsDialog() {
+        val dialog = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#0B0D12"))
+        }
+
+        // Kopfzeile mit Zurück-Pfeil
+        val topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setBackgroundColor(Color.parseColor("#0F131C"))
+            setPadding(24, 28, 24, 28)
+        }
+        val btnBack = TextView(this).apply {
+            text = "←"
+            setTextColor(Color.WHITE)
+            textSize = 22f
+            setPadding(16, 4, 28, 4)
+            setOnClickListener { dialog.dismiss() }
+        }
+        val tvHeader = TextView(this).apply {
+            text = "Einstellungen"
+            setTextColor(Color.WHITE)
+            textSize = 19f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+        }
+        topBar.addView(btnBack)
+        topBar.addView(tvHeader)
+        root.addView(topBar)
+
+        val scroll = android.widget.ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 24, 32, 48)
+        }
+
+        fun addCategoryHeader(title: String) {
+            val tv = TextView(this).apply {
+                text = title.uppercase()
+                setTextColor(getAccentColor())
+                textSize = 12f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                letterSpacing = 0.08f
+                setPadding(8, 28, 8, 12)
+            }
+            content.addView(tv)
+        }
+
+        fun addSettingRow(title: String, subtitle: String, onClick: () -> Unit) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.parseColor("#141923"))
+                    cornerRadius = 24f
+                }
+                setPadding(32, 26, 32, 26)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = 14 }
+                setOnClickListener { onClick() }
+            }
+            val tvTitle = TextView(this).apply {
+                text = title
+                setTextColor(Color.WHITE)
+                textSize = 15f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+            }
+            val tvSub = TextView(this).apply {
+                text = subtitle
+                setTextColor(Color.parseColor("#8E9AB8"))
+                textSize = 12.5f
+                setPadding(0, 6, 0, 0)
+            }
+            row.addView(tvTitle)
+            row.addView(tvSub)
+            content.addView(row)
+        }
+
+        // Profil-Karte ganz oben
+        val displayName = if (userName.isNotBlank()) userName else "Gast-Nutzer"
+        addCategoryHeader("Profil")
+        addSettingRow(displayName, "Tippen, um deinen Benutzernamen zu ändern") {
+            dialog.dismiss()
+            showUsernameDialog(isFirstSetup = false)
+        }
+
+        // Kategorie: Allgemein
+        addCategoryHeader("Allgemein")
+        addSettingRow("Suchen", "Standardsuchmaschine: $selectedSearchEngine") {
+            dialog.dismiss()
+            showSearchEngineDialog()
+        }
+        addSettingRow("Vollbildmodus", if (isFullscreenMode) "Aktiviert (Statusleiste ausgeblendet)" else "Deaktiviert") {
+            isFullscreenMode = !isFullscreenMode
+            applyFullscreenMode(isFullscreenMode)
+            dialog.dismiss()
+            showFullSettingsDialog()
+        }
+        addSettingRow("Anpassen & Farben", "Akzentfarbe des Browsers wählen") {
+            dialog.dismiss()
+            showColorPickerDialog()
+        }
+        addSettingRow("Gaming-Modus", if (gamingModeEnabled) "Aktiviert" else "Deaktiviert") {
+            gamingModeEnabled = !gamingModeEnabled
+            saveSettings()
+            applyGamingMode(showToast = true)
+            dialog.dismiss()
+            showFullSettingsDialog()
+        }
+        addSettingRow("Desktop-Webseite", if (desktopModeEnabled) "Standardmäßig Desktop-Ansicht" else "Mobile Ansicht") {
+            desktopModeEnabled = !desktopModeEnabled
+            saveSettings()
+            dialog.dismiss()
+            showFullSettingsDialog()
+        }
+
+        // Kategorie: Datenschutz & Sicherheit
+        addCategoryHeader("Datenschutz & Sicherheit")
+        addSettingRow("Adblocker & Tracker-Schutz", "$blockedCount Ads & Tracker blockiert • Filter verwalten") {
+            dialog.dismiss()
+            showExtensionsDialog()
+        }
+        addSettingRow("Browser-Daten löschen", "Cache, Cookies und Web-Speicher leeren") {
+            android.webkit.WebStorage.getInstance().deleteAllData()
+            android.webkit.CookieManager.getInstance().removeAllCookies(null)
+            currentTab().webView.clearCache(true)
+            android.widget.Toast.makeText(this, "Browser-Daten gelöscht", android.widget.Toast.LENGTH_SHORT).show()
+        }
+
+        scroll.addView(content)
+        root.addView(scroll)
+        dialog.setContentView(root)
+        dialog.show()
     }
 
 }

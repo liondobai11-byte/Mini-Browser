@@ -37,7 +37,7 @@
                         android:background="@drawable/pill_bg"
                         android:gravity="center"
                         android:paddingHorizontal="14dp"
-                        android:text="🎮 Gaming: AUS"
+                        android:text="Gaming: AUS"
                         android:textColor="#9AA6C4"
                         android:textSize="12sp"
                         android:textStyle="bold"/>
@@ -54,7 +54,7 @@
                         android:background="@drawable/pill_bg"
                         android:gravity="center"
                         android:paddingHorizontal="14dp"
-                        android:text="🔵 Bluetooth"
+                        android:text="Bluetooth"
                         android:textColor="#FFD166"
                         android:textSize="12sp"
                         android:textStyle="bold"/>
@@ -68,12 +68,12 @@
                     android:paddingTop="14dp"
                     android:paddingBottom="18dp">
 
-                    <TextView
+                    <ImageView
                         android:id="@+id/tvLionEmoji"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="🦁"
-                        android:textSize="62sp"/>
+                        android:layout_width="58dp"
+                        android:layout_height="58dp"
+                        android:src="@drawable/ic_lion_crown"
+                        android:contentDescription="Logo"/>
 
                     <TextView
                         android:id="@+id/tvBrandTitle"
@@ -84,7 +84,16 @@
                         android:textStyle="bold"
                         android:letterSpacing="0.14"
                         android:textSize="18sp"
-                        android:layout_marginTop="6dp"/>
+                        android:layout_marginTop="8dp"/>
+
+                    <TextView
+                        android:id="@+id/tvUserGreeting"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Willkommen zurück"
+                        android:textColor="#9AA6C4"
+                        android:textSize="13sp"
+                        android:layout_marginTop="4dp"/>
                 </LinearLayout>
 
                 <GridLayout
@@ -113,7 +122,7 @@
                         android:id="@+id/tvCardHeading"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🛡️ 0 Ads &amp; Tracker blockiert"
+                        android:text="0 Ads &amp; Tracker blockiert"
                         android:textColor="#FFFFFF"
                         android:textStyle="bold"
                         android:textSize="13sp"/>
@@ -236,7 +245,7 @@
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:layout_gravity="center"
-                    android:background="@drawable/pill_bg"
+                    android:background="@drawable/tab_box_bg"
                     android:gravity="center"
                     android:text="1"
                     android:textColor="#FFD166"
