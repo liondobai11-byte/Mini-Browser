@@ -1366,7 +1366,7 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(Color.parseColor("#1E2436"))
             setTextColor(Color.WHITE)
             isAllCaps = false
-            setOnClickListener { openLockStarStudio() }
+            setOnClickListener { dialog.dismiss(); openLockStarStudio() }
         })
         root.addView(android.widget.Button(this).apply {
             text = "🖼️  Wallpaper & Hintergründe"
@@ -1375,7 +1375,14 @@ class MainActivity : AppCompatActivity() {
             isAllCaps = false
             setOnClickListener { showWallpaperStudioDialog() }
         })
-        val _dummyBtn = android.widget.Button(this).apply {
+        root.addView(android.widget.Button(this).apply {
+            text = "👑  Logo, Titel & Kachel-Design"
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.WHITE)
+            isAllCaps = false
+            setOnClickListener { showBrandingStudioDialog() }
+        })
+        root.addView(android.widget.Button(this).apply {
             text = "🎨  Farben & Akzent-Theme"
             setBackgroundColor(Color.parseColor("#1E2436"))
             setTextColor(Color.WHITE)
@@ -1386,6 +1393,7 @@ class MainActivity : AppCompatActivity() {
                     mColor.isAccessible = true
                     mColor.invoke(this@MainActivity)
                 } catch (_: Exception) {
+                    dialog.dismiss()
                     openLockStarStudio()
                 }
             }
