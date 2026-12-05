@@ -63,7 +63,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var homeScrollView: ScrollView
     private lateinit var tabContainer: FrameLayout
     private lateinit var progressBar: ProgressBar
-    private lateinit var tvLionEmoji: TextView
+    private lateinit var tvLionEmoji: android.widget.ImageView
     private lateinit var tvBrandTitle: TextView
     private lateinit var tvGamingBadge: TextView
     private lateinit var btnBluetoothTop: TextView
