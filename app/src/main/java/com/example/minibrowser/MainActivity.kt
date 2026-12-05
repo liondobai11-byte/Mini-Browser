@@ -134,7 +134,7 @@ class MainActivity : AppCompatActivity() {
         checkForAppUpdates(silent = true)
         intent?.getStringExtra("shortcut_url")?.let { scUrl ->
             if (scUrl.isNotBlank()) {
-                loadUrlInCurrentTab(scUrl)
+                currentTab().isHome = false; currentTab().webView.visibility = View.VISIBLE; currentTab().webView.loadUrl(scUrl)
             }
         }
         playEntranceAnimation()
