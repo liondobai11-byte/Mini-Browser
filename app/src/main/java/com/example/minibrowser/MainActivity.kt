@@ -46,6 +46,27 @@ import org.json.JSONObject
 import java.io.ByteArrayInputStream
 
 class MainActivity : AppCompatActivity() {
+    private val pickWallpaperLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Exception) {}
+            getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+                .edit()
+                .putString("home_wallpaper_mode", "image")
+                .putString("home_wallpaper_uri", uri.toString())
+                .apply()
+            applySavedWallpaper()
+        applySavedBrandingAndTiles()
+            android.widget.Toast.makeText(this, "Hintergrundbild gespeichert!", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
 
     data class BrowserTab(
         val id: Long = System.nanoTime(),
@@ -132,6 +153,7 @@ class MainActivity : AppCompatActivity() {
         startLionAnimation()
         setupUserProfile()
         applySavedLockStarLayout()
+        applySavedWallpaper()
         checkForAppUpdates(silent = true)
         intent?.getStringExtra("shortcut_url")?.let { scUrl ->
             if (scUrl.isNotBlank()) {
@@ -850,10 +872,12 @@ class MainActivity : AppCompatActivity() {
         data class MenuTile(val icon: String, val label: String, val action: () -> Unit)
         val tiles = listOf(
             MenuTile("+", "Neuer Tab") { dialog.dismiss(); createNewTab(switchTo = true) },
+            MenuTile("🕵️", "Privater Tab") { dialog.dismiss(); openPrivateTab() },
+            MenuTile("📖", "Lese-Modus") { dialog.dismiss(); toggleReaderMode() },
+            MenuTile("🔍", "Seiten-Zoom") { dialog.dismiss(); showPageZoomDialog() },
             MenuTile("⚙", "Einstellungen") { dialog.dismiss(); showFullSettingsDialog() },
             MenuTile("↗", "Zum Startbildschirm") { dialog.dismiss(); showAddToHomeScreenDialog() },
-            MenuTile("⊞", "UI-Studio") { dialog.dismiss(); openLockStarStudio() },
-            MenuTile("[ ]", if (isFullscreenMode) "Vollbild AN" else "Vollbild AUS") {
+                        MenuTile("[ ]", if (isFullscreenMode) "Vollbild AN" else "Vollbild AUS") {
                 isFullscreenMode = !isFullscreenMode
                 applyFullscreenMode(isFullscreenMode)
                 dialog.dismiss()
@@ -862,8 +886,7 @@ class MainActivity : AppCompatActivity() {
                 dialog.dismiss()
                 showSearchEngineDialog()
             },
-            MenuTile("#", "Farben") { dialog.dismiss(); showColorPickerDialog() },
-            MenuTile("G", if (gamingModeEnabled) "Gaming AN" else "Gaming AUS") {
+                        MenuTile("G", if (gamingModeEnabled) "Gaming AN" else "Gaming AUS") {
                 gamingModeEnabled = !gamingModeEnabled
                 saveSettings()
                 applyGamingMode(showToast = true)
@@ -887,12 +910,6 @@ class MainActivity : AppCompatActivity() {
             MenuTile("↻", "Neu laden") {
                 val tab = currentTab()
                 if (!tab.isHome) tab.webView.reload()
-                dialog.dismiss()
-            },
-            MenuTile("★", "Startseite Reset") {
-                getSharedPreferences("lion_prefs", Context.MODE_PRIVATE).edit().remove("pinned_pages").apply()
-                renderPinnedGrid()
-                Toast.makeText(this, "Xbox, YouTube & GitHub wiederhergestellt", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             },
             MenuTile("×", "Cache leeren") {
@@ -1329,12 +1346,67 @@ class MainActivity : AppCompatActivity() {
 
 
     private fun showFullSettingsDialog() {
+        // Design & LockStar Studio Sektion
         val dialog = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#0B0D12"))
         }
 
+
+        root.addView(TextView(this).apply {
+            text = "ANPASSUNG & DESIGN"
+            setTextColor(Color.parseColor("#FFC107"))
+            textSize = 12f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(8, 8, 8, 12)
+        })
+        root.addView(android.widget.Button(this).apply {
+            text = "⊞  LockStar UI-Studio (Layout & Raster)"
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.WHITE)
+            isAllCaps = false
+            setOnClickListener { openLockStarStudio() }
+        })
+        root.addView(android.widget.Button(this).apply {
+            text = "🖼️  Wallpaper & Hintergründe"
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.WHITE)
+            isAllCaps = false
+            setOnClickListener { showWallpaperStudioDialog() }
+        })
+        val _dummyBtn = android.widget.Button(this).apply {
+            text = "🎨  Farben & Akzent-Theme"
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.WHITE)
+            isAllCaps = false
+            setOnClickListener {
+                try {
+                    val mColor = this@MainActivity.javaClass.getDeclaredMethod("showColorPickerDialog")
+                    mColor.isAccessible = true
+                    mColor.invoke(this@MainActivity)
+                } catch (_: Exception) {
+                    openLockStarStudio()
+                }
+            }
+        })
+        root.addView(android.widget.Button(this).apply {
+            text = "↺  Startseite & Design zurücksetzen"
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.parseColor("#FF8A80"))
+            isAllCaps = false
+            setOnClickListener {
+                resetAllLockStarElements()
+                android.widget.Toast.makeText(this@MainActivity, "Startseite auf Standard zurückgesetzt", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        })
+        root.addView(TextView(this).apply {
+            text = "BROWSER & SYSTEM"
+            setTextColor(Color.parseColor("#7E89A6"))
+            textSize = 12f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(8, 28, 8, 12)
+        })
         // Kopfzeile mit Zurück-Pfeil
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1637,15 +1709,34 @@ class MainActivity : AppCompatActivity() {
     }
 
 
-    private fun getLockStarTargets(): List<Pair<String, View?>> {
+    
+
+    private fun getLockStarTargets(): List<Triple<String, String, View?>> {
         return listOf(
-            "logo" to findViewById<View>(R.id.tvLionEmoji),
-            "title" to findViewById<View>(R.id.tvBrandTitle),
-            "greeting" to findViewById<View>(R.id.tvUserGreeting),
-            "pinned" to findViewById<View>(R.id.pinnedGrid),
-            "tracker" to findViewById<View>(R.id.trackerPill),
-            "dock" to findViewById<View>(R.id.bottomDock)
+            Triple("logo", "Krone", findViewById<View>(R.id.tvLionEmoji)),
+            Triple("title", "Titel", findViewById<View>(R.id.tvBrandTitle)),
+            Triple("greeting", "Begrüßung", findViewById<View>(R.id.tvUserGreeting)),
+            Triple("pinned", "Buttons", findViewById<View>(R.id.pinnedGrid)),
+            Triple("gaming", "Gaming", findViewById<View>(R.id.tvGamingBadge)),
+            Triple("bt", "Bluetooth", findViewById<View>(R.id.btnBluetoothTop)),
+            Triple("tracker", "Banner", findViewById<View>(R.id.trackerPill)),
+            Triple("dock", "Dock", findViewById<View>(R.id.bottomDock))
         )
+    }
+
+    private fun resetAllLockStarElements() {
+        getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+            .edit()
+            .remove("lockstar_active_layout")
+            .apply()
+        getLockStarTargets().forEach { (_, _, v) ->
+            v?.translationX = 0f
+            v?.translationY = 0f
+            v?.scaleX = 1f
+            v?.scaleY = 1f
+            v?.alpha = 1f
+            v?.visibility = View.VISIBLE
+        }
     }
 
     private fun applySavedLockStarLayout() {
@@ -1654,7 +1745,7 @@ class MainActivity : AppCompatActivity() {
         if (raw.isBlank()) return
         try {
             val json = org.json.JSONObject(raw)
-            getLockStarTargets().forEach { (key, view) ->
+            getLockStarTargets().forEach { (key, _, view) ->
                 if (view != null && json.has(key)) {
                     val obj = json.getJSONObject(key)
                     view.translationX = obj.optDouble("tx", 0.0).toFloat()
@@ -1662,21 +1753,34 @@ class MainActivity : AppCompatActivity() {
                     val sc = obj.optDouble("sc", 1.0).toFloat()
                     view.scaleX = sc
                     view.scaleY = sc
+                    view.alpha = obj.optDouble("al", 1.0).toFloat()
+                    view.visibility = if (obj.optBoolean("vis", true)) View.VISIBLE else View.GONE
                 }
+            }
+            val accentHex = json.optString("accent", "")
+            if (accentHex.isNotEmpty()) {
+                val col = Color.parseColor(accentHex)
+                findViewById<TextView>(R.id.tvBrandTitle)?.setTextColor(col)
+                findViewById<TextView>(R.id.tvLionEmoji)?.setTextColor(col)
             }
         } catch (_: Exception) {}
     }
 
-    private fun saveCurrentLockStarAsActive() {
+    private fun saveCurrentLockStarAsActive(accentHex: String = "") {
         val json = org.json.JSONObject()
-        getLockStarTargets().forEach { (key, view) ->
+        getLockStarTargets().forEach { (key, _, view) ->
             if (view != null) {
                 val obj = org.json.JSONObject()
                 obj.put("tx", view.translationX.toDouble())
                 obj.put("ty", view.translationY.toDouble())
                 obj.put("sc", view.scaleX.toDouble())
+                obj.put("al", view.alpha.toDouble())
+                obj.put("vis", view.visibility == View.VISIBLE)
                 json.put(key, obj)
             }
+        }
+        if (accentHex.isNotEmpty()) {
+            json.put("accent", accentHex)
         }
         getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
             .edit()
@@ -1693,21 +1797,37 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openLockStarStudio() {
-        val root = findViewById<android.view.ViewGroup>(R.id.rootContainer) ?: return
+        // Alle offenen Dialoge schließen und Startseite sichtbar machen
         if (!currentTab().isHome) {
             showHome()
         }
+        val decorView = window.decorView as android.view.ViewGroup
         var snapToGrid = true
         val gridStep = 24f
         var selectedKey = "logo"
+        var currentAccent = "#FFC107"
 
-        val gridOverlay = object : View(this) {
+        val targets = getLockStarTargets()
+        val originalBackgrounds = mutableMapOf<String, android.graphics.drawable.Drawable?>()
+
+        // Transparentes Studio-Overlay direkt auf dem DecorView (verdeckt die Startseite NICHT!)
+        val studioOverlay = android.widget.FrameLayout(this).apply {
+            setBackgroundColor(Color.TRANSPARENT)
+            layoutParams = android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+
+        // Feines Magnet-Raster (rein visuell, blockiert keine Touches)
+        val gridView = object : View(this) {
             private val paint = android.graphics.Paint().apply {
-                color = android.graphics.Color.argb(48, 255, 193, 7)
+                color = Color.argb(55, 255, 193, 7)
                 strokeWidth = 2f
             }
             override fun onDraw(canvas: android.graphics.Canvas) {
                 super.onDraw(canvas)
+                if (!snapToGrid) return
                 val step = 72f
                 var x = step
                 while (x < width) {
@@ -1725,28 +1845,37 @@ class MainActivity : AppCompatActivity() {
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT
             )
-            isClickable = false
         }
-        root.addView(gridOverlay, 1)
+        studioOverlay.addView(gridView)
 
-        val targets = getLockStarTargets()
-        val originalBackgrounds = mutableMapOf<String, android.graphics.drawable.Drawable?>()
+        val chipButtons = mutableMapOf<String, android.widget.Button>()
 
         fun highlightSelected(activeKey: String) {
             selectedKey = activeKey
-            targets.forEach { (key, view) ->
+            targets.forEach { (key, _, view) ->
                 if (view != null) {
+                    val isSel = (key == activeKey)
                     val border = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(android.graphics.Color.argb(if (key == activeKey) 35 else 15, 255, 193, 7))
-                        setStroke(if (key == activeKey) 4 else 2, if (key == activeKey) android.graphics.Color.parseColor("#FFC107") else android.graphics.Color.parseColor("#66FFC107"))
+                        setColor(Color.argb(if (isSel) 45 else 15, 255, 193, 7))
+                        setStroke(if (isSel) 5 else 2, Color.parseColor(if (isSel) "#FFC107" else "#66FFC107"))
                         cornerRadius = 18f
                     }
                     view.background = border
                 }
             }
+            chipButtons.forEach { (key, btn) ->
+                if (key == activeKey) {
+                    btn.setBackgroundColor(Color.parseColor("#FFC107"))
+                    btn.setTextColor(Color.BLACK)
+                } else {
+                    btn.setBackgroundColor(Color.parseColor("#1E2436"))
+                    btn.setTextColor(Color.WHITE)
+                }
+            }
         }
 
-        targets.forEach { (key, view) ->
+        // Touch-Drag auf allen Startseiten-Elementen aktivieren
+        targets.forEach { (key, _, view) ->
             if (view != null) {
                 originalBackgrounds[key] = view.background
                 var dX = 0f
@@ -1775,13 +1904,13 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-        highlightSelected("logo")
 
-        val panel = LinearLayout(this).apply {
+        // Unten angedocktes LockStar-Bedienpanel (garantiert sichtbar!)
+        val bottomPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(android.graphics.Color.parseColor("#E6121622"))
-            setPadding(32, 24, 32, 28)
-            elevation = 24f
+            setBackgroundColor(Color.parseColor("#F2121622"))
+            setPadding(28, 22, 28, 48)
+            elevation = 32f
             layoutParams = android.widget.FrameLayout.LayoutParams(
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
                 android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -1789,94 +1918,210 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        val infoText = TextView(this).apply {
-            text = "LockStar UI-Studio: Elemente frei ziehen • Raster aktiv"
-            setTextColor(android.graphics.Color.parseColor("#FFC107"))
-            textSize = 13f
-            setPadding(0, 0, 0, 14)
+        // Zeile 1: Element-Schnellauswahl (horizontal scrollbar)
+        val chipScroll = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            setPadding(0, 0, 0, 12)
         }
-        panel.addView(infoText)
+        val chipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        targets.forEach { (key, label, view) ->
+            if (view != null) {
+                val chip = android.widget.Button(this).apply {
+                    text = label
+                    textSize = 11f
+                    isAllCaps = false
+                    setPadding(24, 8, 24, 8)
+                    setOnClickListener { highlightSelected(key) }
+                }
+                chipButtons[key] = chip
+                chipRow.addView(chip)
+            }
+        }
+        chipScroll.addView(chipRow)
+        bottomPanel.addView(chipScroll)
 
-        val scaleRow = LinearLayout(this).apply {
+        // Zeile 2: Feinsteuerung (Pfeile), Größe (+/-) und Ein/Ausblenden
+        val adjustRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, 16)
+            setPadding(0, 0, 0, 12)
         }
-        val btnSmaller = android.widget.Button(this).apply {
-            text = "Kleiner -"
-            setOnClickListener {
-                val v = targets.firstOrNull { it.first == selectedKey }?.second ?: return@setOnClickListener
-                val ns = (v.scaleX - 0.1f).coerceIn(0.6f, 1.6f)
-                v.scaleX = ns; v.scaleY = ns
+        fun moveSelected(dx: Float, dy: Float) {
+            val v = targets.firstOrNull { it.first == selectedKey }?.third ?: return
+            v.translationX += dx
+            v.translationY += dy
+        }
+        val controlSpecs = listOf(
+            "◀" to { moveSelected(-12f, 0f) },
+            "▲" to { moveSelected(0f, -12f) },
+            "▼" to { moveSelected(0f, 12f) },
+            "▶" to { moveSelected(12f, 0f) },
+            "Größe -" to {
+                val v = targets.firstOrNull { it.first == selectedKey }?.third
+                if (v != null) { val s = (v.scaleX - 0.1f).coerceIn(0.5f, 1.8f); v.scaleX = s; v.scaleY = s }
+            },
+            "Größe +" to {
+                val v = targets.firstOrNull { it.first == selectedKey }?.third
+                if (v != null) { val s = (v.scaleX + 0.1f).coerceIn(0.5f, 1.8f); v.scaleX = s; v.scaleY = s }
+            },
+            "Ein/Aus" to {
+                val v = targets.firstOrNull { it.first == selectedKey }?.third
+                if (v != null) {
+                    v.visibility = if (v.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                }
             }
+        )
+        val adjustScroll = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            setPadding(0, 0, 0, 12)
         }
-        val btnBigger = android.widget.Button(this).apply {
-            text = "Größer +"
-            setOnClickListener {
-                val v = targets.firstOrNull { it.first == selectedKey }?.second ?: return@setOnClickListener
-                val ns = (v.scaleX + 0.1f).coerceIn(0.6f, 1.6f)
-                v.scaleX = ns; v.scaleY = ns
-            }
+        controlSpecs.forEach { (lbl, act) ->
+            adjustRow.addView(android.widget.Button(this).apply {
+                text = lbl
+                textSize = 11f
+                isAllCaps = false
+                setBackgroundColor(Color.parseColor("#1E2436"))
+                setTextColor(Color.WHITE)
+                setOnClickListener { act() }
+            })
         }
-        val btnSnap = android.widget.Button(this).apply {
-            text = "Raster: AN"
-            setOnClickListener {
-                snapToGrid = !snapToGrid
-                text = if (snapToGrid) "Raster: AN" else "Raster: AUS"
-                infoText.text = if (snapToGrid) "LockStar UI-Studio: Raster-Magnet AN" else "LockStar UI-Studio: Freies Platzieren"
-            }
-        }
-        scaleRow.addView(btnSmaller)
-        scaleRow.addView(btnBigger)
-        scaleRow.addView(btnSnap)
-        panel.addView(scaleRow)
+        adjustScroll.addView(adjustRow)
+        bottomPanel.addView(adjustScroll)
 
-        val actionRow = LinearLayout(this).apply {
+        // Zeile 3: Farb-Akzente & Deckkraft
+        val styleScroll = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            setPadding(0, 0, 0, 12)
+        }
+        val styleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val colors = listOf(
+            "Gold" to "#FFC107",
+            "Cyan" to "#00E5FF",
+            "Smaragd" to "#00E676",
+            "Rubin" to "#FF5252",
+            "Violett" to "#D500F9",
+            "Weiß" to "#FFFFFF"
+        )
+        colors.forEach { (cName, cHex) ->
+            styleRow.addView(android.widget.Button(this).apply {
+                text = cName
+                textSize = 11f
+                isAllCaps = false
+                setBackgroundColor(Color.parseColor("#1E2436"))
+                setTextColor(Color.parseColor(cHex))
+                setOnClickListener {
+                    currentAccent = cHex
+                    val col = Color.parseColor(cHex)
+                    findViewById<TextView>(R.id.tvBrandTitle)?.setTextColor(col)
+                    findViewById<TextView>(R.id.tvLionEmoji)?.setTextColor(col)
+                }
+            })
+        }
+        styleRow.addView(android.widget.Button(this).apply {
+            text = "Logo & Text"
+            textSize = 11f
+            isAllCaps = false
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.WHITE)
+            setOnClickListener { showBrandingStudioDialog() }
+        })
+        styleRow.addView(android.widget.Button(this).apply {
+            text = "Kachel-Stil"
+            textSize = 11f
+            isAllCaps = false
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.WHITE)
+            setOnClickListener { showTileStyleDialog() }
+        })
+        styleRow.addView(android.widget.Button(this).apply {
+            text = "Hintergrund"
+            textSize = 11f
+            isAllCaps = false
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.parseColor("#FFC107"))
+            setOnClickListener { showWallpaperStudioDialog() }
+        })
+        styleRow.addView(android.widget.Button(this).apply {
+            text = "Transparenz"
+            textSize = 11f
+            isAllCaps = false
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.WHITE)
+            setOnClickListener {
+                val v = targets.firstOrNull { it.first == selectedKey }?.third ?: return@setOnClickListener
+                v.alpha = when {
+                    v.alpha > 0.9f -> 0.7f
+                    v.alpha > 0.6f -> 0.4f
+                    else -> 1.0f
+                }
+            }
+        })
+        styleScroll.addView(styleRow)
+        bottomPanel.addView(styleScroll)
+
+        // Zeile 4: Haupt-Buttons (Presets/Speicher, Raster AN/AUS, Reset, Fertig)
+        val mainRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
 
-        val btnPresets = android.widget.Button(this).apply {
-            text = "Presets & Speicher"
+        mainRow.addView(android.widget.Button(this).apply {
+            text = "Presets"
+            textSize = 12f
+            isAllCaps = false
+            setBackgroundColor(Color.parseColor("#2A324B"))
+            setTextColor(Color.WHITE)
             setOnClickListener {
                 showLockStarPresetsMenu { highlightSelected(selectedKey) }
             }
-        }
+        })
 
-        val btnReset = android.widget.Button(this).apply {
-            text = "Reset"
+        mainRow.addView(android.widget.Button(this).apply {
+            text = "Raster: AN"
+            textSize = 12f
+            isAllCaps = false
+            setBackgroundColor(Color.parseColor("#2A324B"))
+            setTextColor(Color.WHITE)
             setOnClickListener {
-                targets.forEach { (_, v) ->
-                    v?.translationX = 0f
-                    v?.translationY = 0f
-                    v?.scaleX = 1f
-                    v?.scaleY = 1f
-                }
-                android.widget.Toast.makeText(this@MainActivity, "Positionen zurückgesetzt", android.widget.Toast.LENGTH_SHORT).show()
+                snapToGrid = !snapToGrid
+                text = if (snapToGrid) "Raster: AN" else "Raster: AUS"
+                gridView.invalidate()
             }
-        }
+        })
 
-        val btnDone = android.widget.Button(this).apply {
-            text = "Speichern & Fertig"
-            setBackgroundColor(android.graphics.Color.parseColor("#FFC107"))
-            setTextColor(android.graphics.Color.BLACK)
+        mainRow.addView(android.widget.Button(this).apply {
+            text = "Reset"
+            textSize = 12f
+            isAllCaps = false
+            setBackgroundColor(Color.parseColor("#2A324B"))
+            setTextColor(Color.parseColor("#FF8A80"))
             setOnClickListener {
-                saveCurrentLockStarAsActive()
-                targets.forEach { (key, view) ->
+                resetAllLockStarElements()
+                highlightSelected(selectedKey)
+            }
+        })
+
+        mainRow.addView(android.widget.Button(this).apply {
+            text = "Speichern"
+            textSize = 12f
+            isAllCaps = false
+            setBackgroundColor(Color.parseColor("#FFC107"))
+            setTextColor(Color.BLACK)
+            setOnClickListener {
+                saveCurrentLockStarAsActive(currentAccent)
+                targets.forEach { (key, _, view) ->
                     view?.setOnTouchListener(null)
                     view?.background = originalBackgrounds[key]
                 }
-                root.removeView(gridOverlay)
-                root.removeView(panel)
-                android.widget.Toast.makeText(this@MainActivity, "Dein LockStar-Design wurde gespeichert!", android.widget.Toast.LENGTH_SHORT).show()
+                decorView.removeView(studioOverlay)
+                android.widget.Toast.makeText(this@MainActivity, "LockStar-Layout gespeichert!", android.widget.Toast.LENGTH_SHORT).show()
             }
-        }
+        })
 
-        actionRow.addView(btnPresets)
-        actionRow.addView(btnReset)
-        actionRow.addView(btnDone)
-        panel.addView(actionRow)
-        root.addView(panel)
+        bottomPanel.addView(mainRow)
+        studioOverlay.addView(bottomPanel)
+        decorView.addView(studioOverlay)
+        highlightSelected("logo")
     }
 
     private fun showLockStarPresetsMenu(onApplied: () -> Unit) {
@@ -1885,10 +2130,10 @@ class MainActivity : AppCompatActivity() {
         val savedMap = try { org.json.JSONObject(savedMapRaw) } catch (_: Exception) { org.json.JSONObject() }
 
         val builtInPresets = linkedMapOf(
-            "Preset: Classic Lion (Standard)" to """{"logo":{"tx":0,"ty":0,"sc":1.0},"title":{"tx":0,"ty":0,"sc":1.0},"greeting":{"tx":0,"ty":0,"sc":1.0},"pinned":{"tx":0,"ty":0,"sc":1.0},"tracker":{"tx":0,"ty":0,"sc":1.0},"dock":{"tx":0,"ty":0,"sc":1.0}}""",
-            "Preset: One-Handed Bottom (Alles unten)" to """{"logo":{"tx":0,"ty":260,"sc":0.9},"title":{"tx":0,"ty":240,"sc":0.95},"greeting":{"tx":0,"ty":220,"sc":0.95},"pinned":{"tx":0,"ty":180,"sc":1.0},"tracker":{"tx":0,"ty":160,"sc":0.9},"dock":{"tx":0,"ty":0,"sc":1.0}}""",
-            "Preset: Minimalist Top (Oben kompakt)" to """{"logo":{"tx":-240,"ty":-40,"sc":0.75},"title":{"tx":60,"ty":-130,"sc":0.9},"greeting":{"tx":60,"ty":-130,"sc":0.85},"pinned":{"tx":0,"ty":-90,"sc":1.0},"tracker":{"tx":0,"ty":-80,"sc":0.95},"dock":{"tx":0,"ty":0,"sc":1.0}}""",
-            "Preset: Gaming HUD (Fokus Mitte)" to """{"logo":{"tx":0,"ty":-20,"sc":1.2},"title":{"tx":0,"ty":-10,"sc":1.1},"greeting":{"tx":0,"ty":0,"sc":1.0},"pinned":{"tx":0,"ty":40,"sc":1.05},"tracker":{"tx":0,"ty":60,"sc":1.0},"dock":{"tx":0,"ty":0,"sc":1.0}}"""
+            "Preset: Classic Lion (Standard)" to """{"logo":{"tx":0,"ty":0,"sc":1.0,"al":1.0,"vis":true},"title":{"tx":0,"ty":0,"sc":1.0,"al":1.0,"vis":true},"greeting":{"tx":0,"ty":0,"sc":1.0,"al":1.0,"vis":true},"pinned":{"tx":0,"ty":0,"sc":1.0,"al":1.0,"vis":true},"gaming":{"tx":0,"ty":0,"sc":1.0,"al":1.0,"vis":true},"bt":{"tx":0,"ty":0,"sc":1.0,"al":1.0,"vis":true},"tracker":{"tx":0,"ty":0,"sc":1.0,"al":1.0,"vis":true},"dock":{"tx":0,"ty":0,"sc":1.0,"al":1.0,"vis":true},"accent":"#FFC107"}""",
+            "Preset: One-Handed Bottom (Alles unten)" to """{"logo":{"tx":0,"ty":280,"sc":0.85,"al":1.0,"vis":true},"title":{"tx":0,"ty":260,"sc":0.9,"al":1.0,"vis":true},"greeting":{"tx":0,"ty":240,"sc":0.9,"al":0.8,"vis":true},"pinned":{"tx":0,"ty":200,"sc":1.0,"al":1.0,"vis":true},"gaming":{"tx":0,"ty":0,"sc":0.9,"al":0.8,"vis":true},"bt":{"tx":0,"ty":0,"sc":0.9,"al":0.8,"vis":true},"tracker":{"tx":0,"ty":180,"sc":0.9,"al":1.0,"vis":true},"dock":{"tx":0,"ty":0,"sc":1.0,"al":1.0,"vis":true},"accent":"#FFC107"}""",
+            "Preset: Ultra Clean Minimal (Nur Krone & Buttons)" to """{"logo":{"tx":0,"ty":40,"sc":1.2,"al":1.0,"vis":true},"title":{"tx":0,"ty":0,"sc":1.0,"al":1.0,"vis":false},"greeting":{"tx":0,"ty":0,"sc":1.0,"al":1.0,"vis":false},"pinned":{"tx":0,"ty":20,"sc":1.05,"al":1.0,"vis":true},"gaming":{"tx":0,"ty":0,"sc":1.0,"al":0.5,"vis":true},"bt":{"tx":0,"ty":0,"sc":1.0,"al":0.5,"vis":true},"tracker":{"tx":0,"ty":0,"sc":1.0,"al":1.0,"vis":false},"dock":{"tx":0,"ty":0,"sc":1.0,"al":1.0,"vis":true},"accent":"#00E5FF"}""",
+            "Preset: Gaming HUD (Cyan & Fokus)" to """{"logo":{"tx":0,"ty":-20,"sc":1.15,"al":1.0,"vis":true},"title":{"tx":0,"ty":-10,"sc":1.1,"al":1.0,"vis":true},"greeting":{"tx":0,"ty":0,"sc":1.0,"al":1.0,"vis":true},"pinned":{"tx":0,"ty":30,"sc":1.05,"al":1.0,"vis":true},"gaming":{"tx":0,"ty":0,"sc":1.1,"al":1.0,"vis":true},"bt":{"tx":0,"ty":0,"sc":1.1,"al":1.0,"vis":true},"tracker":{"tx":0,"ty":50,"sc":1.0,"al":1.0,"vis":true},"dock":{"tx":0,"ty":0,"sc":1.0,"al":1.0,"vis":true},"accent":"#00E676"}"""
         )
 
         val items = mutableListOf<String>()
@@ -1936,6 +2181,278 @@ class MainActivity : AppCompatActivity() {
                         android.widget.Toast.makeText(this, "Profil „$key“ geladen", android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }
+            }
+            .setNegativeButton("Schließen", null)
+            .show()
+    }
+
+
+    private fun applySavedWallpaper() {
+        val prefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+        val mode = prefs.getString("home_wallpaper_mode", "default") ?: "default"
+        val homeView = findViewById<View>(R.id.homeScrollView) ?: findViewById<View>(R.id.rootContainer) ?: return
+
+        when (mode) {
+            "gradient" -> {
+                val c1 = prefs.getString("home_grad_c1", "#0B0E17") ?: "#0B0E17"
+                val c2 = prefs.getString("home_grad_c2", "#1A2238") ?: "#1A2238"
+                val gd = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(Color.parseColor(c1), Color.parseColor(c2))
+                )
+                homeView.background = gd
+            }
+            "image" -> {
+                val uriStr = prefs.getString("home_wallpaper_uri", "") ?: ""
+                if (uriStr.isNotEmpty()) {
+                    try {
+                        val uri = android.net.Uri.parse(uriStr)
+                        contentResolver.openInputStream(uri)?.use { stream ->
+                            val bmp = android.graphics.BitmapFactory.decodeStream(stream)
+                            if (bmp != null) {
+                                homeView.background = android.graphics.drawable.BitmapDrawable(resources, bmp)
+                            }
+                        }
+                    } catch (_: Exception) {}
+                }
+            }
+            else -> {
+                homeView.setBackgroundColor(Color.parseColor("#0B0E17"))
+            }
+        }
+    }
+
+    private fun showWallpaperStudioDialog() {
+        val options = arrayOf(
+            "🖼️ Eigenes Bild aus Galerie wählen",
+            "🌑 Standard (Dark Navy)",
+            "⚫ OLED Pitch Black (Akku-Sparmodus)",
+            "👑 Midnight Gold (Edler Verlauf)",
+            "⚡ Cyber Neon (Blau-Violett)",
+            "🌊 Deep Ocean (Tiefsee)",
+            "🔥 Crimson Royal (Dunkelrot)"
+        )
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Startseiten-Hintergrund")
+            .setItems(options) { _, which ->
+                val prefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE).edit()
+                when (which) {
+                    0 -> pickWallpaperLauncher.launch(arrayOf("image/*"))
+                    1 -> { prefs.putString("home_wallpaper_mode", "default").apply(); applySavedWallpaper() }
+                    2 -> { prefs.putString("home_wallpaper_mode", "gradient").putString("home_grad_c1", "#000000").putString("home_grad_c2", "#050505").apply(); applySavedWallpaper() }
+                    3 -> { prefs.putString("home_wallpaper_mode", "gradient").putString("home_grad_c1", "#1A1405").putString("home_grad_c2", "#0B0E17").apply(); applySavedWallpaper() }
+                    4 -> { prefs.putString("home_wallpaper_mode", "gradient").putString("home_grad_c1", "#09192F").putString("home_grad_c2", "#1B0B2E").apply(); applySavedWallpaper() }
+                    5 -> { prefs.putString("home_wallpaper_mode", "gradient").putString("home_grad_c1", "#041C2C").putString("home_grad_c2", "#090D16").apply(); applySavedWallpaper() }
+                    6 -> { prefs.putString("home_wallpaper_mode", "gradient").putString("home_grad_c1", "#26080E").putString("home_grad_c2", "#0B0E17").apply(); applySavedWallpaper() }
+                }
+            }
+            .setNegativeButton("Schließen", null)
+            .show()
+    }
+
+
+    private var isPrivateModeActive = false
+
+    private fun openPrivateTab() {
+        isPrivateModeActive = true
+        try {
+            val cm = android.webkit.CookieManager.getInstance()
+            cm.setAcceptCookie(false)
+        } catch (_: Exception) {}
+
+        val wv = currentTab().webView
+        wv.settings.saveFormData = false
+        wv.settings.domStorageEnabled = false
+        wv.settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
+        wv.clearHistory()
+        wv.clearCache(true)
+
+        findViewById<EditText>(R.id.etUrl)?.apply {
+            hint = "🕵️ Privater Modus – Keine Daten gespeichert"
+            setHintTextColor(Color.parseColor("#CE93D8"))
+        }
+        android.widget.Toast.makeText(this, "🕵️ Privater Tab aktiv (Verlauf & Cookies deaktiviert)", android.widget.Toast.LENGTH_LONG).show()
+    }
+
+    private fun toggleReaderMode() {
+        val tab = currentTab()
+        if (tab.isHome) {
+            android.widget.Toast.makeText(this, "Bitte zuerst eine Webseite öffnen", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        val readerJs = """
+            (function() {
+                if (window.__lionReaderActive) {
+                    location.reload();
+                    return;
+                }
+                window.__lionReaderActive = true;
+                var title = document.title || '';
+                var paragraphs = Array.from(document.querySelectorAll('p, h1, h2, h3, article'))
+                    .map(el => el.innerText.trim())
+                    .filter(t => t.length > 40);
+                var bodyHtml = paragraphs.map(p => '<p style="margin-bottom:18px;">' + p + '</p>').join('');
+                if (!bodyHtml) bodyHtml = '<p>' + document.body.innerText + '</p>';
+                document.body.innerHTML = '<div style="max-width:680px;margin:0 auto;padding:24px;background:#0F131E;color:#ECEFF4;font-family:sans-serif;font-size:19px;line-height:1.65;">'
+                    + '<div style="color:#FFC107;font-size:12px;margin-bottom:8px;">📖 THE LION KING • LESE-MODUS</div>'
+                    + '<h1 style="font-size:24px;color:#FFFFFF;margin-bottom:20px;">' + title + '</h1>'
+                    + bodyHtml + '</div>';
+                document.body.style.background = '#0F131E';
+            })();
+        """.trimIndent()
+        tab.webView.evaluateJavascript(readerJs, null)
+        android.widget.Toast.makeText(this, "📖 Lese-Modus umgeschaltet", android.widget.Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showPageZoomDialog() {
+        val wv = currentTab().webView
+        val currentZoom = wv.settings.textZoom
+        val levels = arrayOf("75 % (Kompakt)", "100 % (Standard)", "125 % (Größer)", "150 % (Sehr groß)", "175 % (Maximal)")
+        val values = intArrayOf(75, 100, 125, 150, 175)
+
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Seiten-Zoom (Aktuell: $currentZoom %)")
+            .setItems(levels) { _, which ->
+                wv.settings.textZoom = values[which]
+                android.widget.Toast.makeText(this, "Zoom auf ${values[which]} % gesetzt", android.widget.Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Schließen", null)
+            .show()
+    }
+
+
+    private fun applySavedBrandingAndTiles() {
+        val prefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+        val logoSym = prefs.getString("custom_logo_symbol", "") ?: ""
+        val customTitle = prefs.getString("custom_brand_title", "") ?: ""
+        val customGreeting = prefs.getString("custom_user_greeting", "") ?: ""
+        val tileStyle = prefs.getString("custom_tile_style", "rounded") ?: "rounded"
+        val accentHex = prefs.getString("custom_tile_accent", "#FFC107") ?: "#FFC107"
+
+        if (logoSym.isNotEmpty()) {
+            findViewById<TextView>(R.id.tvLionEmoji)?.text = logoSym
+        }
+        if (customTitle.isNotEmpty()) {
+            findViewById<TextView>(R.id.tvBrandTitle)?.text = customTitle
+        }
+        if (customGreeting.isNotEmpty()) {
+            findViewById<TextView>(R.id.tvUserGreeting)?.text = customGreeting
+        }
+
+        val grid = findViewById<android.view.ViewGroup>(R.id.pinnedGrid) ?: return
+        val radius = when (tileStyle) {
+            "circle" -> 120f
+            "cyber" -> 8f
+            else -> 36f
+        }
+        val hasGlow = (tileStyle == "glow" || tileStyle == "cyber")
+        val strokeColor = try { Color.parseColor(accentHex) } catch (_: Exception) { Color.parseColor("#FFC107") }
+
+        for (i in 0 until grid.childCount) {
+            val child = grid.getChildAt(i)
+            val gd = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.parseColor("#161B28"))
+                cornerRadius = radius
+                if (hasGlow) {
+                    setStroke(3, strokeColor)
+                } else {
+                    setStroke(1, Color.parseColor("#252D42"))
+                }
+            }
+            child.background = gd
+        }
+    }
+
+    private fun showBrandingStudioDialog() {
+        val prefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 32, 48, 16)
+        }
+
+        val lblSymbol = TextView(this).apply {
+            text = "Logo-Symbol wählen:"
+            setTextColor(Color.parseColor("#FFC107"))
+            textSize = 13f
+            setPadding(0, 0, 0, 12)
+        }
+        layout.addView(lblSymbol)
+
+        val symbols = listOf("👑", "🦁", "⚡", "🎮", "🔥", "🚀", "💎", "🐺")
+        val symRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 0, 0, 20)
+        }
+        val currentSym = prefs.getString("custom_logo_symbol", "👑") ?: "👑"
+        symbols.forEach { sym ->
+            symRow.addView(android.widget.Button(this).apply {
+                text = sym
+                textSize = 16f
+                setPadding(12, 8, 12, 8)
+                setBackgroundColor(if (sym == currentSym) Color.parseColor("#FFC107") else Color.parseColor("#1E2436"))
+                setOnClickListener {
+                    prefs.edit().putString("custom_logo_symbol", sym).apply()
+                    applySavedBrandingAndTiles()
+                    android.widget.Toast.makeText(this@MainActivity, "Symbol $sym gesetzt", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            })
+        }
+        val symScroll = android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        symScroll.addView(symRow)
+        layout.addView(symScroll)
+
+        val etTitle = EditText(this).apply {
+            hint = "Haupttitel (z.B. THE LION KING)"
+            setText(prefs.getString("custom_brand_title", ""))
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#7E89A6"))
+        }
+        layout.addView(etTitle)
+
+        val etGreet = EditText(this).apply {
+            hint = "Begrüßung (z.B. Willkommen zurück, Liocraft)"
+            setText(prefs.getString("custom_user_greeting", ""))
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#7E89A6"))
+        }
+        layout.addView(etGreet)
+
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Logo & Texte anpassen")
+            .setView(layout)
+            .setPositiveButton("Speichern") { _, _ ->
+                prefs.edit()
+                    .putString("custom_brand_title", etTitle.text.toString().trim())
+                    .putString("custom_user_greeting", etGreet.text.toString().trim())
+                    .apply()
+                applySavedBrandingAndTiles()
+                android.widget.Toast.makeText(this, "Branding gespeichert!", android.widget.Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton("Kachel-Stil") { _, _ -> showTileStyleDialog() }
+            .setNegativeButton("Schließen", null)
+            .show()
+    }
+
+    private fun showTileStyleDialog() {
+        val prefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+        val styles = arrayOf(
+            "Abgerundet (Standard)",
+            "Kreisrund (Modern)",
+            "Eckig Cyber + Neon-Rahmen",
+            "Abgerundet + Neon-Glow"
+        )
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Schnellzugriff-Kachel-Stil")
+            .setItems(styles) { _, which ->
+                val mode = when (which) {
+                    1 -> "circle"
+                    2 -> "cyber"
+                    3 -> "glow"
+                    else -> "rounded"
+                }
+                prefs.edit().putString("custom_tile_style", mode).apply()
+                applySavedBrandingAndTiles()
+                android.widget.Toast.makeText(this, "Kachel-Stil aktiviert!", android.widget.Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Schließen", null)
             .show()
