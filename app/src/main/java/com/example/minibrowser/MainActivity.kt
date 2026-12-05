@@ -2339,7 +2339,7 @@ class MainActivity : AppCompatActivity() {
 
         if (logoSym.isNotEmpty()) {
             findViewById<TextView>(R.id.tvBrandTitle)?.let { tv ->
-                val rawTitle = tv.text.toString().replace(Regex("^[👑🦁⚡🎮🔥🚀💎🐺]\s*"), "")
+                val rawTitle = tv.text.toString().replace(Regex("^[👑🦁⚡🎮🔥🚀💎🐺]\\s*"), "")
                 tv.text = "$logoSym $rawTitle"
             }
         }
