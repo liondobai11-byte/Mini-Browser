@@ -78,6 +78,10 @@ class MainActivity : AppCompatActivity() {
     private var lionPulseAnimator: ObjectAnimator? = null
     private var adBlockEnabled = true
     private var hideShortsEnabled = true
+    private var isFullscreenMode = false
+    private var customVideoView: View? = null
+    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+    private var selectedSearchEngine = "DuckDuckGo"
     private var gamingModeEnabled = false
     private var desktopModeEnabled = false
     private var currentTheme = "gold"
@@ -95,6 +99,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        selectedSearchEngine = getSharedPreferences("LionKingPrefs", MODE_PRIVATE).getString("search_engine", "DuckDuckGo") ?: "DuckDuckGo"
         setContentView(R.layout.activity_main)
 
         rootContainer = findViewById(R.id.rootContainer)
@@ -772,6 +777,15 @@ class MainActivity : AppCompatActivity() {
         data class MenuTile(val icon: String, val label: String, val action: () -> Unit)
         val tiles = listOf(
             MenuTile("➕", "Neuer Tab") { dialog.dismiss(); createNewTab(switchTo = true) },
+            MenuTile("🖥️", if (isFullscreenMode) "Vollbild AN" else "Vollbild AUS") {
+                isFullscreenMode = !isFullscreenMode
+                applyFullscreenMode(isFullscreenMode)
+                dialog.dismiss()
+            },
+            MenuTile("🔍", "Suche: $selectedSearchEngine") {
+                dialog.dismiss()
+                showSearchEngineDialog()
+            },
             MenuTile("🎨", "Farben") { dialog.dismiss(); showColorPickerDialog() },
             MenuTile("🎮", if (gamingModeEnabled) "Gaming AN" else "Gaming AUS") {
                 gamingModeEnabled = !gamingModeEnabled
@@ -908,7 +922,16 @@ class MainActivity : AppCompatActivity() {
         val finalUrl = when {
             query.startsWith("http://") || query.startsWith("https://") -> query
             query.contains(".") && !query.contains(" ") -> "https://$query"
-            else -> "https://duckduckgo.com/?q=${java.net.URLEncoder.encode(query, "UTF-8")}"
+            else -> {
+                val enc = java.net.URLEncoder.encode(query, "UTF-8")
+                when (selectedSearchEngine) {
+                    "Google" -> "https://www.google.com/search?q=$enc"
+                    "Bing" -> "https://www.bing.com/search?q=$enc"
+                    "Brave" -> "https://search.brave.com/search?q=$enc"
+                    "YouTube" -> "https://m.youtube.com/results?search_query=$enc"
+                    else -> "https://duckduckgo.com/?q=$enc"
+                }
+            }
         }
 
         val tab = currentTab()
@@ -936,6 +959,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun showHome() {
         val tab = currentTab()
+        if (tab.isHome && tab.url.isNotBlank() && tab.url != "about:blank") {
+            tab.isHome = false
+            homeScrollView.visibility = View.GONE
+            tabContainer.visibility = View.VISIBLE
+            tab.webView.visibility = View.VISIBLE
+            etUrl.setText(tab.url)
+            return
+        }
         tab.isHome = true
         tab.webView.visibility = View.GONE
         tabContainer.visibility = View.GONE
