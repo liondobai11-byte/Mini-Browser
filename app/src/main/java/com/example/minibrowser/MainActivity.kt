@@ -455,6 +455,30 @@ class MainActivity : AppCompatActivity() {
             override fun onReceivedTitle(view: WebView?, title: String?) {
                 if (!title.isNullOrBlank()) tab.title = title
             }
+
+                override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+                    if (customVideoView != null) {
+                        callback?.onCustomViewHidden()
+                        return
+                    }
+                    customVideoView = view
+                    customViewCallback = callback
+                    val decor = window.decorView as android.widget.FrameLayout
+                    decor.addView(view, android.widget.FrameLayout.LayoutParams(
+                        android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                        android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+                    ))
+                    applyFullscreenMode(true)
+                }
+
+                override fun onHideCustomView() {
+                    val decor = window.decorView as android.widget.FrameLayout
+                    customVideoView?.let { decor.removeView(it) }
+                    customVideoView = null
+                    customViewCallback?.onCustomViewHidden()
+                    customViewCallback = null
+                    applyFullscreenMode(isFullscreenMode)
+                }
         }
 
         wv.webViewClient = object : WebViewClient() {
@@ -1165,4 +1189,46 @@ class MainActivity : AppCompatActivity() {
             .putString("theme", currentTheme)
             .apply()
     }
+
+    private fun applyFullscreenMode(enable: Boolean) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            window.insetsController?.let { controller ->
+                if (enable) {
+                    controller.hide(android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.navigationBars())
+                    controller.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                } else {
+                    controller.show(android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.navigationBars())
+                }
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (enable) {
+                (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        or View.SYSTEM_UI_FLAG_FULLSCREEN
+                        or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN)
+            } else {
+                View.SYSTEM_UI_FLAG_VISIBLE
+            }
+        }
+    }
+
+    private fun showSearchEngineDialog() {
+        val engines = arrayOf("Google", "DuckDuckGo", "Bing", "Brave", "YouTube")
+        val currentIdx = engines.indexOf(selectedSearchEngine).coerceAtLeast(0)
+        android.app.AlertDialog.Builder(this)
+            .setTitle("🔍 Suchmaschine wählen")
+            .setSingleChoiceItems(engines, currentIdx) { dialog, which ->
+                selectedSearchEngine = engines[which]
+                getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+                    .edit().putString("search_engine", selectedSearchEngine).apply()
+                android.widget.Toast.makeText(this, "Suchmaschine: $selectedSearchEngine", android.widget.Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+            .setNegativeButton("Abbrechen", null)
+            .show()
+    }
+
 }
