@@ -2703,14 +2703,31 @@ class MainActivity : AppCompatActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            val currentUrl = currentTab().url.lowercase()
-            if (!currentTab().isHome && (currentUrl.contains("youtube.com") || currentUrl.contains("youtu.be") || currentUrl.contains("twitch.tv"))) {
-                try {
-                    val params = android.app.PictureInPictureParams.Builder()
-                        .setAspectRatio(android.util.Rational(16, 9))
-                        .build()
-                    enterPictureInPictureMode(params)
-                } catch (_: Exception) {}
+            val tab = currentTab()
+            val currentUrl = tab.url.lowercase()
+            if (!tab.isHome && (currentUrl.contains("youtube.com") || currentUrl.contains("youtu.be") || currentUrl.contains("twitch.tv"))) {
+                // Aktives Video per JavaScript in den Vollbildmodus schicken (wie Firefox)
+                val jsFullscreen = """
+                    (function() {
+                        var v = document.querySelector('video');
+                        if (v) {
+                            if (v.paused) { try { v.play(); } catch(e){} }
+                            if (v.requestFullscreen) { v.requestFullscreen(); }
+                            else if (v.webkitRequestFullscreen) { v.webkitRequestFullscreen(); }
+                            else if (v.webkitEnterFullscreen) { v.webkitEnterFullscreen(); }
+                        }
+                    })();
+                """.trimIndent()
+                tab.webView.evaluateJavascript(jsFullscreen, null)
+
+                tab.webView.postDelayed({
+                    try {
+                        val params = android.app.PictureInPictureParams.Builder()
+                            .setAspectRatio(android.util.Rational(16, 9))
+                            .build()
+                        enterPictureInPictureMode(params)
+                    } catch (_: Exception) {}
+                }, 120)
             }
         }
     }
@@ -2718,7 +2735,40 @@ class MainActivity : AppCompatActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         val bottomDock = findViewById<View>(R.id.bottomDock)
-        bottomDock?.visibility = if (isInPictureInPictureMode) View.GONE else View.VISIBLE
+        val progressBar = findViewById<View>(R.id.progressBar)
+        if (isInPictureInPictureMode) {
+            bottomDock?.visibility = View.GONE
+            progressBar?.visibility = View.GONE
+            // Fallback: Falls Webseite kein natives Fullscreen erlaubt, Video-Element CSS-vollflächig ziehen
+            val cssPinVideo = """
+                (function() {
+                    var v = document.querySelector('video');
+                    if (v && !document.fullscreenElement) {
+                        v.dataset.origStyle = v.getAttribute('style') || '';
+                        v.style.position = 'fixed';
+                        v.style.top = '0';
+                        v.style.left = '0';
+                        v.style.width = '100vw';
+                        v.style.height = '100vh';
+                        v.style.zIndex = '2147483647';
+                        v.style.backgroundColor = '#000';
+                        v.style.objectFit = 'contain';
+                    }
+                })();
+            """.trimIndent()
+            currentTab().webView.evaluateJavascript(cssPinVideo, null)
+        } else {
+            bottomDock?.visibility = View.VISIBLE
+            val cssRestoreVideo = """
+                (function() {
+                    var v = document.querySelector('video');
+                    if (v && v.dataset.origStyle !== undefined) {
+                        v.setAttribute('style', v.dataset.origStyle);
+                    }
+                })();
+            """.trimIndent()
+            currentTab().webView.evaluateJavascript(cssRestoreVideo, null)
+        }
     }
 
 }
