@@ -2864,8 +2864,10 @@ class MainActivity : AppCompatActivity() {
                     val tab = currentTab()
                     tab.isHome = false
                     tab.url = url
-                    findViewById<View>(R.id.homeContainer)?.visibility = View.GONE
+                    homeScrollView.visibility = View.GONE
+                    tabContainer.visibility = View.VISIBLE
                     tab.webView.visibility = View.VISIBLE
+                    etUrl.setText(url)
                     tab.webView.loadUrl(url)
                 }
             }
