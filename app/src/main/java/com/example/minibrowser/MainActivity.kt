@@ -46,6 +46,68 @@ import org.json.JSONObject
 import java.io.ByteArrayInputStream
 
 class MainActivity : AppCompatActivity() {
+    private val exportBackupLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val allPrefs = org.json.JSONObject()
+                for (prefName in listOf("LionKingPrefs", "MiniBrowserPrefs")) {
+                    val sp = getSharedPreferences(prefName, MODE_PRIVATE)
+                    val obj = org.json.JSONObject()
+                    for ((k, v) in sp.all) {
+                        obj.put(k, v ?: org.json.JSONObject.NULL)
+                    }
+                    allPrefs.put(prefName, obj)
+                }
+                contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(allPrefs.toString(2).toByteArray(Charsets.UTF_8))
+                }
+                android.widget.Toast.makeText(this, "💾 Backup erfolgreich gespeichert!", android.widget.Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                android.widget.Toast.makeText(this, "Backup-Fehler: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private val importBackupLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val jsonStr = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: return@registerForActivityResult
+                val rootObj = org.json.JSONObject(jsonStr)
+                val keys = rootObj.keys()
+                while (keys.hasNext()) {
+                    val prefName = keys.next()
+                    val obj = rootObj.optJSONObject(prefName) ?: continue
+                    val ed = getSharedPreferences(prefName, MODE_PRIVATE).edit()
+                    val innerKeys = obj.keys()
+                    while (innerKeys.hasNext()) {
+                        val k = innerKeys.next()
+                        val v = obj.get(k)
+                        when (v) {
+                            is Boolean -> ed.putBoolean(k, v)
+                            is Int -> ed.putInt(k, v)
+                            is Long -> ed.putLong(k, v)
+                            is Float -> ed.putFloat(k, v)
+                            is Double -> ed.putFloat(k, v.toFloat())
+                            is String -> ed.putString(k, v)
+                        }
+                    }
+                    ed.apply()
+                }
+                applySavedLockStarLayout()
+                applySavedWallpaper()
+                applySavedBrandingAndTiles()
+                renderPinnedGrid()
+                android.widget.Toast.makeText(this, "✅ Backup erfolgreich wiederhergestellt!", android.widget.Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                android.widget.Toast.makeText(this, "Wiederherstellungs-Fehler: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     private val pickWallpaperLauncher = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -155,11 +217,7 @@ class MainActivity : AppCompatActivity() {
         applySavedLockStarLayout()
         applySavedWallpaper()
         checkForAppUpdates(silent = true)
-        intent?.getStringExtra("shortcut_url")?.let { scUrl ->
-            if (scUrl.isNotBlank()) {
-                currentTab().isHome = false; currentTab().webView.visibility = View.VISIBLE; currentTab().webView.loadUrl(scUrl)
-            }
-        }
+        handleIncomingShortcutIntent(intent)
         playEntranceAnimation()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -1399,6 +1457,20 @@ class MainActivity : AppCompatActivity() {
             }
         })
         root.addView(android.widget.Button(this).apply {
+            text = "💾  Backup auf Handy-Speicher sichern"
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.parseColor("#81C784"))
+            isAllCaps = false
+            setOnClickListener { exportBackupLauncher.launch("TheLionKing_Backup.json") }
+        })
+        root.addView(android.widget.Button(this).apply {
+            text = "📂  Backup aus Datei wiederherstellen"
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.parseColor("#64B5F6"))
+            isAllCaps = false
+            setOnClickListener { importBackupLauncher.launch(arrayOf("application/json", "*/*")) }
+        })
+        root.addView(android.widget.Button(this).apply {
             text = "↺  Startseite & Design zurücksetzen"
             setBackgroundColor(Color.parseColor("#1E2436"))
             setTextColor(Color.parseColor("#FF8A80"))
@@ -2467,6 +2539,40 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton("Schließen", null)
             .show()
+    }
+
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingShortcutIntent(intent)
+    }
+
+    private fun handleIncomingShortcutIntent(incoming: android.content.Intent?) {
+        val rawUrl = incoming?.getStringExtra("shortcut_url")
+            ?: incoming?.dataString
+            ?: return
+        if (rawUrl.isBlank()) return
+
+        val finalUrl = if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) {
+            rawUrl
+        } else {
+            "https://$rawUrl"
+        }
+
+        val tab = currentTab()
+        tab.isHome = false
+        tab.url = finalUrl
+
+        homeScrollView.visibility = View.GONE
+        tabContainer.visibility = View.VISIBLE
+        tab.webView.visibility = View.VISIBLE
+        tab.webView.alpha = 1f
+        tab.webView.scaleX = 1f
+        tab.webView.scaleY = 1f
+
+        findViewById<EditText>(R.id.etUrl)?.setText(finalUrl)
+        tab.webView.loadUrl(finalUrl)
     }
 
 }

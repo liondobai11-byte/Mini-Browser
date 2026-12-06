@@ -11,11 +11,22 @@ android {
         applicationId = "com.example.minibrowser"
         minSdk = 24
         targetSdk = 34
-        versionCode = 17
-        versionName = "1.3.4"
+        versionCode = 18
+        versionName = "1.3.5"
     }
 
+    signingConfigs {
+        create("lionking") {
+            storeFile = file("lionking.jks")
+            storePassword = "lionking123"
+            keyAlias = "lionking"
+            keyPassword = "lionking123"
+        }
+    }
     buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("lionking")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
