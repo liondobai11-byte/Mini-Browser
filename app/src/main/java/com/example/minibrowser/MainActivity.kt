@@ -60,6 +60,26 @@ class MainActivity : AppCompatActivity() {
                     }
                     allPrefs.put(prefName, obj)
                 }
+                // Aktive YouTube- & Google-Login-Cookies mitsichern
+                val cm = android.webkit.CookieManager.getInstance()
+                cm.flush()
+                val cookieDomains = listOf(
+                    "https://www.youtube.com",
+                    "https://m.youtube.com",
+                    "https://youtube.com",
+                    "https://accounts.google.com",
+                    "https://www.google.com",
+                    "https://google.com"
+                )
+                val cookiesObj = org.json.JSONObject()
+                for (dom in cookieDomains) {
+                    val rawCookie = cm.getCookie(dom)
+                    if (!rawCookie.isNullOrBlank()) {
+                        cookiesObj.put(dom, rawCookie)
+                    }
+                }
+                allPrefs.put("__web_cookies__", cookiesObj)
+
                 contentResolver.openOutputStream(uri)?.use { out ->
                     out.write(allPrefs.toString(2).toByteArray(Charsets.UTF_8))
                 }
@@ -78,8 +98,28 @@ class MainActivity : AppCompatActivity() {
                 val jsonStr = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: return@registerForActivityResult
                 val rootObj = org.json.JSONObject(jsonStr)
                 val keys = rootObj.keys()
+                // Gesicherte Login-Cookies wiederherstellen
+                val cookiesObj = rootObj.optJSONObject("__web_cookies__")
+                if (cookiesObj != null) {
+                    val cm = android.webkit.CookieManager.getInstance()
+                    cm.setAcceptCookie(true)
+                    val domKeys = cookiesObj.keys()
+                    while (domKeys.hasNext()) {
+                        val dom = domKeys.next()
+                        val rawCookieStr = cookiesObj.optString(dom, "")
+                        for (pair in rawCookieStr.split(";")) {
+                            val trimmed = pair.trim()
+                            if (trimmed.isNotEmpty()) {
+                                cm.setCookie(dom, "$trimmed; Path=/; Secure")
+                            }
+                        }
+                    }
+                    cm.flush()
+                }
+
                 while (keys.hasNext()) {
                     val prefName = keys.next()
+                    if (prefName == "__web_cookies__") continue
                     val obj = rootObj.optJSONObject(prefName) ?: continue
                     val ed = getSharedPreferences(prefName, MODE_PRIVATE).edit()
                     val innerKeys = obj.keys()
