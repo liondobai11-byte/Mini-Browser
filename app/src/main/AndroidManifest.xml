@@ -15,7 +15,9 @@
         android:theme="@style/Theme.MiniBrowser"
         android:usesCleartextTraffic="true">
         <activity
-            android:name=".MainActivity" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:name=".MainActivity"
+            android:supportsPictureInPicture="true"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
