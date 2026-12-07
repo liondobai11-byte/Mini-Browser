@@ -1597,8 +1597,8 @@ class MainActivity : AppCompatActivity() {
 
 
         // Profil & Entwickler-Code Zeile
-        val prefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
-        val isDev = prefs.getBoolean("is_developer", false)
+        val devPrefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+        val isDev = devPrefs.getBoolean("is_developer", false)
         addCategoryHeader("Profil & Zugang")
         addSettingRow(
             if (isDev) "Benutzername & Entwickler-Code (Aktiv 🛠️)" else "Benutzername / Entwickler-Code eingeben",
@@ -1609,24 +1609,24 @@ class MainActivity : AppCompatActivity() {
 
         if (isDev) {
             addCategoryHeader("🛠️ Entwickler-Optionen")
-            val aiPreview = prefs.getBoolean("dev_ai_tools", false)
+            val aiPreview = devPrefs.getBoolean("dev_ai_tools", false)
             addSettingRow(
                 if (aiPreview) "🤖 KI-Tools Vorschau (Aktiviert)" else "🤖 KI-Tools Vorschau (Deaktiviert)",
                 "Experimentelle KI-Assistenten & Seiten-Zusammenfassung vorbereiten"
             ) {
-                val next = !prefs.getBoolean("dev_ai_tools", false)
-                prefs.edit().putBoolean("dev_ai_tools", next).apply()
+                val next = !devPrefs.getBoolean("dev_ai_tools", false)
+                devPrefs.edit().putBoolean("dev_ai_tools", next).apply()
                 android.widget.Toast.makeText(this, if (next) "KI-Tools Vorschau aktiviert" else "KI-Tools Vorschau deaktiviert", android.widget.Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
                 showFullSettingsDialog()
             }
-            val debugInfo = prefs.getBoolean("dev_debug_logs", false)
+            val debugInfo = devPrefs.getBoolean("dev_debug_logs", false)
             addSettingRow(
                 if (debugInfo) "📊 WebView Debug- & Netzwerk-Logs (An)" else "📊 WebView Debug- & Netzwerk-Logs (Aus)",
                 "Erweiterte Diagnose-Meldungen beim Laden von Seiten anzeigen"
             ) {
-                val next = !prefs.getBoolean("dev_debug_logs", false)
-                prefs.edit().putBoolean("dev_debug_logs", next).apply()
+                val next = !devPrefs.getBoolean("dev_debug_logs", false)
+                devPrefs.edit().putBoolean("dev_debug_logs", next).apply()
                 android.widget.Toast.makeText(this, if (next) "Debug-Logs aktiviert" else "Debug-Logs deaktiviert", android.widget.Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
                 showFullSettingsDialog()
@@ -1635,7 +1635,7 @@ class MainActivity : AppCompatActivity() {
                 "🔒 Entwickler-Modus wieder ausblenden",
                 "Versteckt die Entwickler-Optionen bis zur erneuten Code-Eingabe"
             ) {
-                prefs.edit().putBoolean("is_developer", false).apply()
+                devPrefs.edit().putBoolean("is_developer", false).apply()
                 android.widget.Toast.makeText(this, "Entwickler-Modus deaktiviert", android.widget.Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
                 showFullSettingsDialog()
