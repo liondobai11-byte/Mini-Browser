@@ -1596,19 +1596,7 @@ class MainActivity : AppCompatActivity() {
         })
 
 
-        // Profil & Entwickler-Code Zeile
-        val devPrefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
-        val isDev = devPrefs.getBoolean("is_developer", false)
-        addCategoryHeader("Profil & Zugang")
-        addSettingRow(
-            if (isDev) "Benutzername & Entwickler-Code (Aktiv 🛠️)" else "Benutzername / Entwickler-Code eingeben",
-            if (userName.isNotBlank()) "Aktuell: $userName • Tippen für Name oder Entwickler-Code" else "Namen festlegen oder geheimen Entwickler-Code eingeben"
-        ) {
-            showUsernameDialog(false)
-        }
-
-        if (isDev) {
-            addCategoryHeader("🛠️ Entwickler-Optionen")
+        addCategoryHeader("🛠️ Entwickler-Optionen")
             val aiPreview = devPrefs.getBoolean("dev_ai_tools", false)
             addSettingRow(
                 if (aiPreview) "🤖 KI-Tools Vorschau (Aktiviert)" else "🤖 KI-Tools Vorschau (Deaktiviert)",
@@ -1737,6 +1725,19 @@ class MainActivity : AppCompatActivity() {
             android.widget.Toast.makeText(this, "Browser-Daten gelöscht", android.widget.Toast.LENGTH_SHORT).show()
         }
 
+        // Profil & Entwickler-Code Zeile
+        val devPrefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+        val isDev = devPrefs.getBoolean("is_developer", false)
+        addCategoryHeader("Profil & Zugang")
+        addSettingRow(
+            if (isDev) "Benutzername & Entwickler-Code (Aktiv 🛠️)" else "Benutzername / Entwickler-Code eingeben",
+            if (userName.isNotBlank()) "Aktuell: $userName • Tippen für Name oder Entwickler-Code" else "Namen festlegen oder geheimen Entwickler-Code eingeben"
+        ) {
+            showUsernameDialog(false)
+        }
+
+        if (isDev) {
+    
         addCategoryHeader("App & Updates")
         val currentVer = try {
             packageManager.getPackageInfo(packageName, 0).versionName ?: "1.2.1"
