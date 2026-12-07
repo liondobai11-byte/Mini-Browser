@@ -1438,10 +1438,17 @@ class MainActivity : AppCompatActivity() {
             .setView(input)
             .setPositiveButton("Speichern") { _, _ ->
                 val entered = input.text.toString().trim()
-                if (entered.isNotEmpty()) {
+                val devCodes = setOf(
+                    "LION-DEV-01", "LION-DEV-02", "LION-DEV-03", "LION-DEV-04", "LION-DEV-05",
+                    "LION-DEV-06", "LION-DEV-07", "LION-DEV-08", "LION-DEV-09", "LION-DEV-10"
+                )
+                val prefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+                if (entered.uppercase() in devCodes) {
+                    prefs.edit().putBoolean("is_developer", true).putString("dev_code_used", entered.uppercase()).apply()
+                    android.widget.Toast.makeText(this, "🛠️ Entwickler-Modus freigeschaltet! Öffne jetzt die Einstellungen.", android.widget.Toast.LENGTH_LONG).show()
+                } else if (entered.isNotEmpty()) {
                     userName = entered
-                    getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
-                        .edit().putString("user_name", userName).apply()
+                    prefs.edit().putString("user_name", userName).apply()
                     updateGreetingText()
                 }
             }
@@ -1463,88 +1470,6 @@ class MainActivity : AppCompatActivity() {
         }
 
 
-        root.addView(TextView(this).apply {
-            text = "ANPASSUNG & DESIGN"
-            setTextColor(Color.parseColor("#FFC107"))
-            textSize = 12f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setPadding(8, 8, 8, 12)
-        })
-        root.addView(android.widget.Button(this).apply {
-            text = "📺  Mini-Player (PiP) starten"
-            setBackgroundColor(Color.parseColor("#1E2436"))
-            setTextColor(Color.parseColor("#FFC107"))
-            isAllCaps = false
-            setOnClickListener { dialog.dismiss(); triggerMiniPlayerPip() }
-        })
-        root.addView(android.widget.Button(this).apply {
-            text = "⊞  LockStar UI-Studio (Layout & Raster)"
-            setBackgroundColor(Color.parseColor("#1E2436"))
-            setTextColor(Color.WHITE)
-            isAllCaps = false
-            setOnClickListener { dialog.dismiss(); openLockStarStudio() }
-        })
-        root.addView(android.widget.Button(this).apply {
-            text = "🖼️  Wallpaper & Hintergründe"
-            setBackgroundColor(Color.parseColor("#1E2436"))
-            setTextColor(Color.WHITE)
-            isAllCaps = false
-            setOnClickListener { showWallpaperStudioDialog() }
-        })
-        root.addView(android.widget.Button(this).apply {
-            text = "👑  Logo, Titel & Kachel-Design"
-            setBackgroundColor(Color.parseColor("#1E2436"))
-            setTextColor(Color.WHITE)
-            isAllCaps = false
-            setOnClickListener { showBrandingStudioDialog() }
-        })
-        root.addView(android.widget.Button(this).apply {
-            text = "🎨  Farben & Akzent-Theme"
-            setBackgroundColor(Color.parseColor("#1E2436"))
-            setTextColor(Color.WHITE)
-            isAllCaps = false
-            setOnClickListener {
-                try {
-                    val mColor = this@MainActivity.javaClass.getDeclaredMethod("showColorPickerDialog")
-                    mColor.isAccessible = true
-                    mColor.invoke(this@MainActivity)
-                } catch (_: Exception) {
-                    dialog.dismiss()
-                    openLockStarStudio()
-                }
-            }
-        })
-        root.addView(android.widget.Button(this).apply {
-            text = "💾  Backup auf Handy-Speicher sichern"
-            setBackgroundColor(Color.parseColor("#1E2436"))
-            setTextColor(Color.parseColor("#81C784"))
-            isAllCaps = false
-            setOnClickListener { exportBackupLauncher.launch("TheLionKing_Backup.json") }
-        })
-        root.addView(android.widget.Button(this).apply {
-            text = "📂  Backup aus Datei wiederherstellen"
-            setBackgroundColor(Color.parseColor("#1E2436"))
-            setTextColor(Color.parseColor("#64B5F6"))
-            isAllCaps = false
-            setOnClickListener { importBackupLauncher.launch(arrayOf("application/json", "*/*")) }
-        })
-        root.addView(android.widget.Button(this).apply {
-            text = "↺  Startseite & Design zurücksetzen"
-            setBackgroundColor(Color.parseColor("#1E2436"))
-            setTextColor(Color.parseColor("#FF8A80"))
-            isAllCaps = false
-            setOnClickListener {
-                resetAllLockStarElements()
-                android.widget.Toast.makeText(this@MainActivity, "Startseite auf Standard zurückgesetzt", android.widget.Toast.LENGTH_SHORT).show()
-            }
-        })
-        root.addView(TextView(this).apply {
-            text = "BROWSER & SYSTEM"
-            setTextColor(Color.parseColor("#7E89A6"))
-            textSize = 12f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setPadding(8, 28, 8, 12)
-        })
         // Kopfzeile mit Zurück-Pfeil
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1579,6 +1504,144 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(32, 24, 32, 48)
         }
+        content.addView(TextView(this).apply {
+            text = "ANPASSUNG & DESIGN"
+            setTextColor(Color.parseColor("#FFC107"))
+            textSize = 12f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(8, 8, 8, 12)
+        })
+        content.addView(android.widget.Button(this).apply {
+            text = "📺  Mini-Player (PiP) starten"
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.parseColor("#FFC107"))
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 0, 0, 14) }
+            setOnClickListener { dialog.dismiss(); triggerMiniPlayerPip() }
+        })
+        content.addView(android.widget.Button(this).apply {
+            text = "⊞  LockStar UI-Studio (Layout & Raster)"
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.WHITE)
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 0, 0, 14) }
+            setOnClickListener { dialog.dismiss(); openLockStarStudio() }
+        })
+        content.addView(android.widget.Button(this).apply {
+            text = "🖼️  Wallpaper & Hintergründe"
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.WHITE)
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 0, 0, 14) }
+            setOnClickListener { showWallpaperStudioDialog() }
+        })
+        content.addView(android.widget.Button(this).apply {
+            text = "👑  Logo, Titel & Kachel-Design"
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.WHITE)
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 0, 0, 14) }
+            setOnClickListener { showBrandingStudioDialog() }
+        })
+        content.addView(android.widget.Button(this).apply {
+            text = "🎨  Farben & Akzent-Theme"
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.WHITE)
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 0, 0, 14) }
+            setOnClickListener {
+                try {
+                    val mColor = this@MainActivity.javaClass.getDeclaredMethod("showColorPickerDialog")
+                    mColor.isAccessible = true
+                    mColor.invoke(this@MainActivity)
+                } catch (_: Exception) {
+                    dialog.dismiss()
+                    openLockStarStudio()
+                }
+            }
+        })
+        content.addView(android.widget.Button(this).apply {
+            text = "💾  Backup auf Handy-Speicher sichern"
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.parseColor("#81C784"))
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 0, 0, 14) }
+            setOnClickListener { exportBackupLauncher.launch("TheLionKing_Backup.json") }
+        })
+        content.addView(android.widget.Button(this).apply {
+            text = "📂  Backup aus Datei wiederherstellen"
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.parseColor("#64B5F6"))
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 0, 0, 14) }
+            setOnClickListener { importBackupLauncher.launch(arrayOf("application/json", "*/*")) }
+        })
+        content.addView(android.widget.Button(this).apply {
+            text = "↺  Startseite & Design zurücksetzen"
+            setBackgroundColor(Color.parseColor("#1E2436"))
+            setTextColor(Color.parseColor("#FF8A80"))
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins(0, 0, 0, 14) }
+            setOnClickListener {
+                resetAllLockStarElements()
+                android.widget.Toast.makeText(this@MainActivity, "Startseite auf Standard zurückgesetzt", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        })
+        content.addView(TextView(this).apply {
+            text = "BROWSER & SYSTEM"
+            setTextColor(Color.parseColor("#7E89A6"))
+            textSize = 12f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(8, 28, 8, 12)
+        })
+
+
+        // Profil & Entwickler-Code Zeile
+        val prefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+        val isDev = prefs.getBoolean("is_developer", false)
+        addCategoryHeader("Profil & Zugang")
+        addSettingRow(
+            if (isDev) "Benutzername & Entwickler-Code (Aktiv 🛠️)" else "Benutzername / Entwickler-Code eingeben",
+            if (userName.isNotBlank()) "Aktuell: $userName • Tippen für Name oder Entwickler-Code" else "Namen festlegen oder geheimen Entwickler-Code eingeben"
+        ) {
+            showUsernameDialog(false)
+        }
+
+        if (isDev) {
+            addCategoryHeader("🛠️ Entwickler-Optionen")
+            val aiPreview = prefs.getBoolean("dev_ai_tools", false)
+            addSettingRow(
+                if (aiPreview) "🤖 KI-Tools Vorschau (Aktiviert)" else "🤖 KI-Tools Vorschau (Deaktiviert)",
+                "Experimentelle KI-Assistenten & Seiten-Zusammenfassung vorbereiten"
+            ) {
+                val next = !prefs.getBoolean("dev_ai_tools", false)
+                prefs.edit().putBoolean("dev_ai_tools", next).apply()
+                android.widget.Toast.makeText(this, if (next) "KI-Tools Vorschau aktiviert" else "KI-Tools Vorschau deaktiviert", android.widget.Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+                showFullSettingsDialog()
+            }
+            val debugInfo = prefs.getBoolean("dev_debug_logs", false)
+            addSettingRow(
+                if (debugInfo) "📊 WebView Debug- & Netzwerk-Logs (An)" else "📊 WebView Debug- & Netzwerk-Logs (Aus)",
+                "Erweiterte Diagnose-Meldungen beim Laden von Seiten anzeigen"
+            ) {
+                val next = !prefs.getBoolean("dev_debug_logs", false)
+                prefs.edit().putBoolean("dev_debug_logs", next).apply()
+                android.widget.Toast.makeText(this, if (next) "Debug-Logs aktiviert" else "Debug-Logs deaktiviert", android.widget.Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+                showFullSettingsDialog()
+            }
+            addSettingRow(
+                "🔒 Entwickler-Modus wieder ausblenden",
+                "Versteckt die Entwickler-Optionen bis zur erneuten Code-Eingabe"
+            ) {
+                prefs.edit().putBoolean("is_developer", false).apply()
+                android.widget.Toast.makeText(this, "Entwickler-Modus deaktiviert", android.widget.Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+                showFullSettingsDialog()
+            }
+        }
+
 
         fun addCategoryHeader(title: String) {
             val tv = TextView(this).apply {
