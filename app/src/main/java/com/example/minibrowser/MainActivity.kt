@@ -1674,12 +1674,52 @@ class MainActivity : AppCompatActivity() {
             content.addView(row)
         }
 
-        // Profil-Karte ganz oben
+        // Profil-Karte ganz oben (inkl. Entwickler-Code & Optionen)
+        val devPrefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+        val isDev = devPrefs.getBoolean("is_developer", false)
         val displayName = if (userName.isNotBlank()) userName else "Gast-Nutzer"
-        addCategoryHeader("Profil")
-        addSettingRow(displayName, "Tippen, um deinen Benutzernamen zu ändern") {
+        addCategoryHeader(if (isDev) "Profil (Entwickler 🛠️)" else "Profil")
+        addSettingRow(
+            displayName,
+            if (isDev) "Entwickler-Modus aktiv • Tippen für Name oder Code" else "Tippen für Benutzernamen oder geheimen Entwickler-Code"
+        ) {
             dialog.dismiss()
             showUsernameDialog(isFirstSetup = false)
+        }
+
+        if (isDev) {
+            addCategoryHeader("🛠️ Entwickler-Optionen")
+            val aiPreview = devPrefs.getBoolean("dev_ai_tools", false)
+            addSettingRow(
+                if (aiPreview) "🤖 KI-Tools Vorschau (Aktiviert)" else "🤖 KI-Tools Vorschau (Deaktiviert)",
+                "Experimentelle KI-Assistenten & Seiten-Zusammenfassung vorbereiten"
+            ) {
+                val next = !devPrefs.getBoolean("dev_ai_tools", false)
+                devPrefs.edit().putBoolean("dev_ai_tools", next).apply()
+                android.widget.Toast.makeText(this, if (next) "KI-Tools Vorschau aktiviert" else "KI-Tools Vorschau deaktiviert", android.widget.Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+                showFullSettingsDialog()
+            }
+            val debugInfo = devPrefs.getBoolean("dev_debug_logs", false)
+            addSettingRow(
+                if (debugInfo) "📊 WebView Debug- & Netzwerk-Logs (An)" else "📊 WebView Debug- & Netzwerk-Logs (Aus)",
+                "Erweiterte Diagnose-Meldungen beim Laden von Seiten anzeigen"
+            ) {
+                val next = !devPrefs.getBoolean("dev_debug_logs", false)
+                devPrefs.edit().putBoolean("dev_debug_logs", next).apply()
+                android.widget.Toast.makeText(this, if (next) "Debug-Logs aktiviert" else "Debug-Logs deaktiviert", android.widget.Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+                showFullSettingsDialog()
+            }
+            addSettingRow(
+                "🔒 Entwickler-Modus wieder ausblenden",
+                "Versteckt die Entwickler-Optionen bis zur erneuten Code-Eingabe"
+            ) {
+                devPrefs.edit().putBoolean("is_developer", false).apply()
+                android.widget.Toast.makeText(this, "Entwickler-Modus deaktiviert", android.widget.Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+                showFullSettingsDialog()
+            }
         }
 
         // Kategorie: Allgemein
@@ -1725,19 +1765,6 @@ class MainActivity : AppCompatActivity() {
             android.widget.Toast.makeText(this, "Browser-Daten gelöscht", android.widget.Toast.LENGTH_SHORT).show()
         }
 
-        // Profil & Entwickler-Code Zeile
-        val devPrefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
-        val isDev = devPrefs.getBoolean("is_developer", false)
-        addCategoryHeader("Profil & Zugang")
-        addSettingRow(
-            if (isDev) "Benutzername & Entwickler-Code (Aktiv 🛠️)" else "Benutzername / Entwickler-Code eingeben",
-            if (userName.isNotBlank()) "Aktuell: $userName • Tippen für Name oder Entwickler-Code" else "Namen festlegen oder geheimen Entwickler-Code eingeben"
-        ) {
-            showUsernameDialog(false)
-        }
-
-        if (isDev) {
-    
         addCategoryHeader("App & Updates")
         val currentVer = try {
             packageManager.getPackageInfo(packageName, 0).versionName ?: "1.2.1"
