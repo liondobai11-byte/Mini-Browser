@@ -1029,32 +1029,32 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        data class MenuTile(val icon: String, val label: String, val action: () -> Unit)
+        data class MenuTile(val iconRes: Int, val label: String, val action: () -> Unit)
         val tiles = listOf(
-            MenuTile("+", "Neuer Tab") { dialog.dismiss(); createNewTab(switchTo = true) },
-            MenuTile("🕵️", "Privater Tab") { dialog.dismiss(); openPrivateTab() },
-            MenuTile("📖", "Lese-Modus") { dialog.dismiss(); toggleReaderMode() },
-            MenuTile("🔍", "Seiten-Zoom") { dialog.dismiss(); showPageZoomDialog() },
-            MenuTile("⚙", "Einstellungen") { dialog.dismiss(); showFullSettingsDialog() },
-            MenuTile("↗", "Zum Startbildschirm") { dialog.dismiss(); showAddToHomeScreenDialog() },
-                        MenuTile("[ ]", if (isFullscreenMode) "Vollbild AN" else "Vollbild AUS") {
+            MenuTile(R.drawable.ic_lk_add, "Neuer Tab") { dialog.dismiss(); createNewTab(switchTo = true) },
+            MenuTile(R.drawable.ic_lk_incognito, "Privater Tab") { dialog.dismiss(); openPrivateTab() },
+            MenuTile(R.drawable.ic_lk_reader, "Lese-Modus") { dialog.dismiss(); toggleReaderMode() },
+            MenuTile(R.drawable.ic_lk_zoom, "Seiten-Zoom") { dialog.dismiss(); showPageZoomDialog() },
+            MenuTile(R.drawable.ic_lk_settings, "Einstellungen") { dialog.dismiss(); showFullSettingsDialog() },
+            MenuTile(R.drawable.ic_lk_home_add, "Zum Startbildschirm") { dialog.dismiss(); showAddToHomeScreenDialog() },
+            MenuTile(R.drawable.ic_lk_fullscreen, if (isFullscreenMode) "Vollbild AN" else "Vollbild AUS") {
                 isFullscreenMode = !isFullscreenMode
                 applyFullscreenMode(isFullscreenMode)
                 dialog.dismiss()
             },
-            MenuTile("?", "Suche: $selectedSearchEngine") {
+            MenuTile(R.drawable.ic_lk_search, "Suche: $selectedSearchEngine") {
                 dialog.dismiss()
                 showSearchEngineDialog()
             },
-                        MenuTile("G", if (gamingModeEnabled) "Gaming AN" else "Gaming AUS") {
+            MenuTile(R.drawable.ic_lk_gaming, if (gamingModeEnabled) "Gaming AN" else "Gaming AUS") {
                 gamingModeEnabled = !gamingModeEnabled
                 saveSettings()
                 applyGamingMode(showToast = true)
                 dialog.dismiss()
             },
-            MenuTile("S", "Adblocker") { dialog.dismiss(); showExtensionsDialog() },
-            MenuTile("B", "Bluetooth") { dialog.dismiss(); openBluetoothSettings() },
-            MenuTile("PC", if (desktopModeEnabled) "Mobil-Seite" else "Desktop-Seite") {
+            MenuTile(R.drawable.ic_lk_shield, "Adblocker") { dialog.dismiss(); showExtensionsDialog() },
+            MenuTile(R.drawable.ic_lk_bluetooth, "Bluetooth") { dialog.dismiss(); openBluetoothSettings() },
+            MenuTile(R.drawable.ic_lk_desktop, if (desktopModeEnabled) "Mobil-Seite" else "Desktop-Seite") {
                 desktopModeEnabled = !desktopModeEnabled
                 val ua = if (desktopModeEnabled) {
                     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -1067,12 +1067,12 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, if (desktopModeEnabled) "Desktop-Ansicht aktiv" else "Mobile Ansicht aktiv", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             },
-            MenuTile("↻", "Neu laden") {
+            MenuTile(R.drawable.ic_lk_refresh, "Neu laden") {
                 val tab = currentTab()
                 if (!tab.isHome) tab.webView.reload()
                 dialog.dismiss()
             },
-            MenuTile("×", "Cache leeren") {
+            MenuTile(R.drawable.ic_lk_trash, "Cache leeren") {
                 tabs.forEach { it.webView.clearCache(true) }
                 blockedCount = 0
                 updateStatusCard()
@@ -1097,10 +1097,10 @@ class MainActivity : AppCompatActivity() {
                 }
                 setOnClickListener { tile.action() }
             }
-            val tvIcon = TextView(this).apply {
-                text = tile.icon
-                textSize = 24f
-                gravity = Gravity.CENTER
+            val tvIcon = android.widget.ImageView(this).apply {
+                setImageResource(tile.iconRes)
+                setColorFilter(getAccentColor())
+                layoutParams = LinearLayout.LayoutParams(72, 72)
             }
             val tvLabel = TextView(this).apply {
                 text = tile.label
@@ -1233,7 +1233,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateStatusCard() {
-        val statusText = if (adBlockEnabled) "$blockedCount Ads & Tracker blockiert" else "🛡️ Adblocker pausiert"
+        val statusText = if (adBlockEnabled) "$blockedCount Ads & Tracker blockiert" else "Adblocker pausiert"
         val subText = if (hideShortsEnabled) "YouTube-Ads & Shorts dauerhaft gefiltert" else "YouTube-Ads gefiltert • Shorts sichtbar"
         tvCardHeading.text = statusText
         tvCardSubtext.text = subText
@@ -1246,9 +1246,9 @@ class MainActivity : AppCompatActivity() {
         if (raw != null && migrated) return JSONArray(raw)
 
         val defaults = JSONArray()
-        defaults.put(JSONObject().put("title", "Xbox Cloud").put("icon", "🎮").put("url", "https://www.xbox.com/de-DE/play"))
-        defaults.put(JSONObject().put("title", "YouTube").put("icon", "▶️").put("url", "https://m.youtube.com"))
-        defaults.put(JSONObject().put("title", "GitHub").put("icon", "🐙").put("url", "https://github.com"))
+        defaults.put(JSONObject().put("title", "Xbox Cloud").put("icon", "X").put("url", "https://www.xbox.com/de-DE/play"))
+        defaults.put(JSONObject().put("title", "YouTube").put("icon", "Y").put("url", "https://m.youtube.com"))
+        defaults.put(JSONObject().put("title", "GitHub").put("icon", "G").put("url", "https://github.com"))
         prefs.edit()
             .putString("pinned_pages", defaults.toString())
             .putBoolean("migrated_v06", true)
@@ -1276,8 +1276,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
         if (!removed) {
-            updated.put(JSONObject().put("title", title.take(14)).put("icon", "🌐").put("url", url))
-            Toast.makeText(this, "Seite angeheftet ★", Toast.LENGTH_SHORT).show()
+            updated.put(JSONObject().put("title", title.take(14)).put("icon", title.take(1).uppercase()).put("url", url))
+            Toast.makeText(this, "Seite angeheftet", Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(this, "Von Startseite entfernt", Toast.LENGTH_SHORT).show()
         }
@@ -1361,15 +1361,45 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            val box = TextView(this).apply {
-                text = icon
-                textSize = 26f
-                gravity = Gravity.CENTER
+            val box = android.widget.FrameLayout(this).apply {
                 layoutParams = LinearLayout.LayoutParams(150, 150)
                 background = GradientDrawable().apply {
                     setColor(Color.parseColor("#181D2B"))
                     cornerRadius = 36f
                     setStroke(2, Color.argb(90, Color.red(accent), Color.green(accent), Color.blue(accent)))
+                }
+                if (icon == "ADD_ICON") {
+                    val iv = android.widget.ImageView(this@MainActivity).apply {
+                        setImageResource(R.drawable.ic_lk_add)
+                        setColorFilter(accent)
+                        setPadding(42, 42, 42, 42)
+                        layoutParams = android.widget.FrameLayout.LayoutParams(-1, -1)
+                    }
+                    addView(iv)
+                } else {
+                    val tvLetter = TextView(this@MainActivity).apply {
+                        text = title.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "W"
+                        setTextColor(accent)
+                        textSize = 22f
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        gravity = Gravity.CENTER
+                        layoutParams = android.widget.FrameLayout.LayoutParams(-1, -1)
+                    }
+                    addView(tvLetter)
+                    if (icon.startsWith("http")) {
+                        val ivFav = android.widget.ImageView(this@MainActivity).apply {
+                            setPadding(34, 34, 34, 34)
+                            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                            layoutParams = android.widget.FrameLayout.LayoutParams(-1, -1)
+                        }
+                        addView(ivFav)
+                        Thread {
+                            try {
+                                val bmp = android.graphics.BitmapFactory.decodeStream(java.net.URL(icon).openStream())
+                                if (bmp != null) runOnUiThread { ivFav.setImageBitmap(bmp); tvLetter.visibility = View.GONE }
+                            } catch (_: Exception) {}
+                        }.start()
+                    }
                 }
             }
 
@@ -1391,14 +1421,16 @@ class MainActivity : AppCompatActivity() {
             val obj = arr.getJSONObject(i)
             val title = obj.getString("title")
             val url = obj.getString("url")
-            val icon = obj.optString("icon", "🌐")
+            val rawUrl = obj.optString("url", "")
+            val host = try { android.net.Uri.parse(rawUrl).host ?: "" } catch (_: Exception) { "" }
+            val icon = if (host.isNotBlank()) "https://www.google.com/s2/favicons?domain=$host&sz=128" else obj.optString("title", "W")
             addTile(icon, title, i,
                 onClick = { navigateTo(url) },
                 onLongClick = { togglePin(title, url) }
             )
         }
 
-        addTile("➕", "Hinzufügen", arr.length(), onClick = { showAddPinDialog() })
+        addTile("ADD_ICON", "Hinzufügen", arr.length(), onClick = { showAddPinDialog() })
     }
 
     private fun loadSettings() {
