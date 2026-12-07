@@ -1644,6 +1644,12 @@ class MainActivity : AppCompatActivity() {
 
         // Profil-Karte ganz oben (inkl. Entwickler-Code & Optionen)
         val devPrefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+        val devCodesCheck = setOf("LION-DEV-01","LION-DEV-02","LION-DEV-03","LION-DEV-04","LION-DEV-05","LION-DEV-06","LION-DEV-07","LION-DEV-08","LION-DEV-09","LION-DEV-10")
+        if (userName.uppercase() in devCodesCheck) {
+            devPrefs.edit().putBoolean("is_developer", true).putString("dev_code_used", userName.uppercase()).putString("user_name", "Entwickler").apply()
+            userName = "Entwickler"
+            updateGreetingText()
+        }
         val isDev = devPrefs.getBoolean("is_developer", false)
         val displayName = if (userName.isNotBlank()) userName else "Gast-Nutzer"
         addCategoryHeader(if (isDev) "Profil (Entwickler 🛠️)" else "Profil")
