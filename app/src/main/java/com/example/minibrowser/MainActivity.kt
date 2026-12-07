@@ -218,13 +218,31 @@ class MainActivity : AppCompatActivity() {
         "scorecardresearch.com", "moatads.com", "pubmatic.com", "rubiconproject.com",
         "youtube.com/api/stats/ads", "youtube.com/pagead/", "youtube.com/ptracking",
         "youtube.com/get_midroll_info", "googlevideo.com/initplayback?source=youtube&oad",
-        "s0.2mdn.net", "static.doubleclick.net", "adclick.g.doubleclick.net"
+        "s0.2mdn.net", "static.doubleclick.net", "adclick.g.doubleclick.net",
+        "pagead2.googlesyndication.com", "googleads.g.doubleclick.net", "adservice.google.com",
+        "adservice.google.de", "tpc.googlesyndication.com", "fundingchoicesmessages.google.com",
+        "ads.youtube.com", "youtubei.googleapis.com/youtubei/v1/player/ad_break",
+        "taboola.com", "outbrain.com", "criteo.com", "criteo.net", "pubmatic.com",
+        "rubiconproject.com", "openx.net", "adnxs.com", "advertising.com", "moatads.com",
+        "scorecardresearch.com", "quantserve.com", "amazon-adsystem.com", "media.net",
+        "zedo.com", "adform.net", "smartadserver.com", "teads.tv", "mgid.com",
+        "revcontent.com", "propellerads.com", "popads.net", "popcash.net", "exoclick.com",
+        "trafficjunky.net", "juicyads.com", "adsterra.com", "hilltopads.net", "bidswitch.net",
+        "casalemedia.com", "contextweb.com", "lijit.com", "sovrn.com", "indexww.com",
+        "sharethrough.com", "triplelift.com", "33across.com", "yieldmo.com", "kargo.com",
+        "hotjar.com", "mouseflow.com", "crazyegg.com", "fullstory.com", "clarity.ms"
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         selectedSearchEngine = getSharedPreferences("LionKingPrefs", MODE_PRIVATE).getString("search_engine", "DuckDuckGo") ?: "DuckDuckGo"
-        userName = getSharedPreferences("LionKingPrefs", MODE_PRIVATE).getString("user_name", "") ?: ""
+        val bootPrefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+        userName = bootPrefs.getString("user_name", "") ?: ""
+        val bootDevCodes = setOf("LION-DEV-01","LION-DEV-02","LION-DEV-03","LION-DEV-04","LION-DEV-05","LION-DEV-06","LION-DEV-07","LION-DEV-08","LION-DEV-09","LION-DEV-10")
+        if (userName.uppercase() in bootDevCodes) {
+            bootPrefs.edit().putBoolean("is_developer", true).putString("dev_code_used", userName.uppercase()).putString("user_name", "Entwickler").apply()
+            userName = "Entwickler"
+        }
         setContentView(R.layout.activity_main)
 
         rootContainer = findViewById(R.id.rootContainer)
@@ -510,32 +528,65 @@ class MainActivity : AppCompatActivity() {
             """.trimIndent())
         }
 
+        if (adBlockEnabled) {
+            sb.append("""
+                const lionCosmeticCss = document.getElementById('lion-cosmetic-adblock') || document.createElement('style');
+                lionCosmeticCss.id = 'lion-cosmetic-adblock';
+                lionCosmeticCss.innerHTML = `
+                    ins.adsbygoogle, [id^="google_ads_iframe"], [id^="div-gpt-ad"],
+                    .adsbygoogle, .ad-banner, .ad-container, .ad-wrapper, .sponsored-ad,
+                    ytm-promoted-sparkles-web-renderer, ytm-promoted-video-renderer,
+                    ytd-promoted-sparkles-web-renderer, ytd-display-ad-renderer,
+                    ytd-ad-slot-renderer, ytm-companion-slot, #masthead-ad, #player-ads {
+                        display: none !important;
+                        height: 0 !important;
+                        min-height: 0 !important;
+                    }
+                `;
+                if (!lionCosmeticCss.parentNode && document.head) document.head.appendChild(lionCosmeticCss);
+            """.trimIndent())
+        }
+
         if (hideShortsEnabled && url.contains("youtube.com")) {
             sb.append("""
+                if (window.location.pathname.startsWith('/shorts/')) {
+                    const vid = window.location.pathname.replace('/shorts/', '').split('/')[0].split('?')[0];
+                    if (vid) window.location.replace('https://m.youtube.com/watch?v=' + vid);
+                }
                 const shortsCss = document.getElementById('lion-shorts-css') || document.createElement('style');
                 shortsCss.id = 'lion-shorts-css';
                 shortsCss.innerHTML = `
                     ytm-reel-shelf-renderer, ytd-reel-shelf-renderer,
+                    ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2,
+                    grid-shelf-view-model:has(a[href*="/shorts"]),
                     ytm-rich-section-renderer:has(a[href*="/shorts"]),
                     ytd-rich-section-renderer:has(a[href*="/shorts"]),
+                    ytm-rich-item-renderer:has(a[href*="/shorts"]),
+                    ytm-video-with-context-renderer:has(a[href*="/shorts"]),
                     ytm-pivot-bar-item-renderer:has(.pivot-shorts),
-                    ytm-pivot-bar-item-renderer:nth-child(2),
-                    a[href*="/shorts"] {
+                    a[href*="/shorts/"] {
                         display: none !important;
                     }
                 `;
-                if (!shortsCss.parentNode) document.head.appendChild(shortsCss);
+                if (!shortsCss.parentNode && document.head) document.head.appendChild(shortsCss);
 
                 if (!window.lionShortsObserver) {
                     const hideShortsDom = () => {
-                        document.querySelectorAll('ytm-reel-shelf-renderer, ytd-reel-shelf-renderer, ytm-pivot-bar-item-renderer').forEach(el => {
-                            if (el.innerText && el.innerText.toLowerCase().includes('shorts')) {
-                                el.style.display = 'none';
+                        if (window.location.pathname.startsWith('/shorts/')) {
+                            const vid = window.location.pathname.replace('/shorts/', '').split('/')[0].split('?')[0];
+                            if (vid) { window.location.replace('https://m.youtube.com/watch?v=' + vid); return; }
+                        }
+                        document.querySelectorAll('ytm-reel-shelf-renderer, ytd-reel-shelf-renderer, ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2, grid-shelf-view-model, ytm-pivot-bar-item-renderer, ytm-rich-item-renderer, ytm-video-with-context-renderer').forEach(el => {
+                            const hasShortLink = el.querySelector && el.querySelector('a[href*="/shorts"]');
+                            const isShortsTab = el.tagName.toLowerCase() === 'ytm-pivot-bar-item-renderer' && el.innerText && el.innerText.trim().toLowerCase() === 'shorts';
+                            if (hasShortLink || isShortsTab || el.tagName.toLowerCase().includes('reel-shelf') || el.tagName.toLowerCase().includes('shorts-lockup')) {
+                                el.style.setProperty('display', 'none', 'important');
                             }
                         });
                     };
                     window.lionShortsObserver = new MutationObserver(hideShortsDom);
                     window.lionShortsObserver.observe(document.documentElement, { childList: true, subtree: true });
+                    setInterval(hideShortsDom, 800);
                     hideShortsDom();
                 }
             """.trimIndent())

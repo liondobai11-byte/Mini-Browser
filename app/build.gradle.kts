@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.minibrowser"
         minSdk = 24
         targetSdk = 34
-        versionCode = 24
-        versionName = "1.6.0"
+        versionCode = 25
+        versionName = "1.7.0"
     }
 
     signingConfigs {
