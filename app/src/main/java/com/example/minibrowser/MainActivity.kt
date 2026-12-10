@@ -263,7 +263,7 @@ class MainActivity : AppCompatActivity() {
         tvTabCount = findViewById(R.id.tvTabCount)
 
         loadSettings()
-        createNewTab(switchTo = true)
+        restoreTabsState()
         setupTopAndHomeControls()
         setupBottomBar()
         applyTheme()
@@ -295,9 +295,79 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
+    private var lastClosedTabUrl: String? = null
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingShortcutIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (tabs.isNotEmpty() && activeTabIndex in tabs.indices) {
+            tabs[activeTabIndex].webView.onResume()
+            tabs[activeTabIndex].webView.resumeTimers()
+        }
+    }
+
     override fun onPause() {
         super.onPause()
+        tabs.forEach { it.webView.onPause() }
+        saveTabsState()
         CookieManager.getInstance().flush()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        saveTabsState()
+    }
+
+    private fun saveTabsState() {
+        try {
+            val prefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+            val arr = org.json.JSONArray()
+            tabs.forEach { t ->
+                val obj = org.json.JSONObject()
+                obj.put("url", t.url)
+                obj.put("title", t.title)
+                obj.put("isHome", t.isHome)
+                arr.put(obj)
+            }
+            prefs.edit()
+                .putString("saved_tabs_json", arr.toString())
+                .putInt("saved_active_tab", activeTabIndex)
+                .apply()
+        } catch (_: Exception) {}
+    }
+
+    private fun restoreTabsState() {
+        try {
+            val prefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+            val raw = prefs.getString("saved_tabs_json", null)
+            val savedIdx = prefs.getInt("saved_active_tab", 0)
+            if (!raw.isNullOrBlank()) {
+                val arr = org.json.JSONArray(raw)
+                if (arr.length() > 0) {
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.getJSONObject(i)
+                        val url = obj.optString("url", "")
+                        val title = obj.optString("title", "Startseite")
+                        val isHome = obj.optBoolean("isHome", url.isBlank())
+                        val tab = createNewTab(url = null, switchTo = false, skipSave = true)
+                        tab.title = title
+                        tab.isHome = isHome
+                        if (!isHome && url.isNotBlank()) {
+                            tab.url = url
+                            tab.webView.loadUrl(url)
+                        }
+                    }
+                    switchToTab(savedIdx.coerceIn(0, tabs.lastIndex))
+                    return
+                }
+            }
+        } catch (_: Exception) {}
+        createNewTab(switchTo = true)
     }
 
     private fun currentTab(): BrowserTab {
@@ -306,7 +376,7 @@ class MainActivity : AppCompatActivity() {
         return tabs[activeTabIndex]
     }
 
-    private fun createNewTab(url: String? = null, switchTo: Boolean = true): BrowserTab {
+    private fun createNewTab(url: String? = null, switchTo: Boolean = true, skipSave: Boolean = false): BrowserTab {
         val wv = WebView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -326,6 +396,7 @@ class MainActivity : AppCompatActivity() {
         if (!url.isNullOrBlank()) {
             navigateTo(url)
         }
+        if (!skipSave) saveTabsState()
         return tab
     }
 
@@ -335,7 +406,13 @@ class MainActivity : AppCompatActivity() {
         val active = tabs[index]
 
         tabs.forEachIndexed { i, t ->
-            t.webView.visibility = if (i == index && !t.isHome) View.VISIBLE else View.GONE
+            if (i == index) {
+                t.webView.onResume()
+                t.webView.visibility = if (!t.isHome) View.VISIBLE else View.GONE
+            } else {
+                t.webView.visibility = View.GONE
+                t.webView.onPause()
+            }
         }
 
         if (active.isHome) {
@@ -357,11 +434,16 @@ class MainActivity : AppCompatActivity() {
             updatePinStar(active.url)
         }
         updateTabCounter()
+        saveTabsState()
     }
 
     private fun closeTab(index: Int) {
         if (index !in tabs.indices) return
         val removed = tabs.removeAt(index)
+        if (!removed.isHome && removed.url.isNotBlank()) {
+            lastClosedTabUrl = removed.url
+            Toast.makeText(this, "Tab geschlossen (Tipp: im Menü wiederherstellbar)", Toast.LENGTH_SHORT).show()
+        }
         tabContainer.removeView(removed.webView)
         removed.webView.destroy()
 
@@ -371,6 +453,7 @@ class MainActivity : AppCompatActivity() {
             val nextIdx = (index - 1).coerceIn(0, tabs.lastIndex)
             switchToTab(nextIdx)
         }
+        saveTabsState()
     }
 
     private fun closeAllTabs() {
@@ -380,6 +463,7 @@ class MainActivity : AppCompatActivity() {
         }
         tabs.clear()
         createNewTab(switchTo = true)
+        saveTabsState()
         Toast.makeText(this, "Alle Tabs geschlossen", Toast.LENGTH_SHORT).show()
     }
 
@@ -706,6 +790,7 @@ class MainActivity : AppCompatActivity() {
                 if (currentTab().id == tab.id) {
                     updatePinStar(url)
                 }
+                saveTabsState()
                 injectPageScripts(wv, url)
             }
         }
@@ -1187,7 +1272,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        val tab = currentTab()
+        val tab = if (currentTab().isHome) currentTab() else createNewTab(switchTo = true, skipSave = true)
         tab.isHome = false
         tab.url = finalUrl
 
@@ -2816,6 +2901,9 @@ class MainActivity : AppCompatActivity() {
         topBar.addView(titleView)
         topBar.addView(closeBtn)
 
+        val cleanUa = currentTab().webView.settings.userAgentString
+            ?.replace("; wv)", ")")
+            ?.replace("Version/4.0 ", "")
         val popupWebView = WebView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -2824,12 +2912,33 @@ class MainActivity : AppCompatActivity() {
             )
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            settings.databaseEnabled = true
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+            settings.setSupportZoom(true)
+            settings.builtInZoomControls = true
+            settings.displayZoomControls = false
             settings.javaScriptCanOpenWindowsAutomatically = true
             settings.setSupportMultipleWindows(true)
+            if (!cleanUa.isNullOrBlank()) settings.userAgentString = cleanUa
             android.webkit.CookieManager.getInstance().setAcceptCookie(true)
             android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 
             webViewClient = object : android.webkit.WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView?,
+                    request: android.webkit.WebResourceRequest?
+                ): Boolean {
+                    val u = request?.url?.toString() ?: return false
+                    if (u.startsWith("http://") || u.startsWith("https://")) {
+                        return false
+                    }
+                    try {
+                        startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u)))
+                    } catch (_: Exception) {}
+                    return true
+                }
+
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     titleView.text = view?.title ?: url ?: "Popup"
