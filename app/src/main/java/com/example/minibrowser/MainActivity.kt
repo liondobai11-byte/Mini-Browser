@@ -297,12 +297,6 @@ class MainActivity : AppCompatActivity() {
 
     private var lastClosedTabUrl: String? = null
 
-    override fun onNewIntent(intent: android.content.Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        handleIncomingShortcutIntent(intent)
-    }
-
     override fun onResume() {
         super.onResume()
         if (tabs.isNotEmpty() && activeTabIndex in tabs.indices) {
