@@ -307,7 +307,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
-        tabs.forEach { it.webView.onPause() }
+        val inPip = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N && isInPictureInPictureMode
+        tabs.forEachIndexed { i, t ->
+            if (!inPip || i != activeTabIndex) {
+                t.webView.onPause()
+            }
+        }
         saveTabsState()
         CookieManager.getInstance().flush()
     }
@@ -3108,22 +3113,38 @@ class MainActivity : AppCompatActivity() {
                     document.head.appendChild(st);
                 }
                 st.textContent =
-                    'html, body { background: #000 !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; }' +
+                    'html, body { background: #000 !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; width: 100% !important; height: 100% !important; }' +
                     'body * { visibility: hidden !important; }' +
-                    '.__lk_pip_ancestor { visibility: visible !important; position: static !important; transform: none !important; contain: none !important; overflow: visible !important; clip-path: none !important; mask: none !important; }' +
-                    '.__lk_pip_video { visibility: visible !important; position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100vw !important; height: 100vh !important; max-width: 100vw !important; max-height: 100vh !important; margin: 0 !important; padding: 0 !important; transform: none !important; z-index: 2147483647 !important; background: #000 !important; object-fit: contain !important; }';
+                    '.__lk_pip_ancestor { visibility: visible !important; position: static !important; left: 0 !important; top: 0 !important; margin: 0 !important; padding: 0 !important; transform: none !important; contain: none !important; overflow: visible !important; clip-path: none !important; mask: none !important; }' +
+                    '.__lk_pip_video { visibility: visible !important; position: fixed !important; inset: 0 !important; top: 0px !important; left: 0px !important; right: 0px !important; bottom: 0px !important; width: 100% !important; height: 100% !important; max-width: 100% !important; max-height: 100% !important; margin: 0 !important; padding: 0 !important; transform: translate(0px, 0px) !important; z-index: 2147483647 !important; background: #000 !important; object-fit: contain !important; }';
+                function lockPipFrame() {
+                    var cur = document.querySelector('.__lk_pip_video') || document.querySelector('video');
+                    if (!cur) return;
+                    cur.classList.add('__lk_pip_video');
+                    cur.style.setProperty('position', 'fixed', 'important');
+                    cur.style.setProperty('left', '0px', 'important');
+                    cur.style.setProperty('top', '0px', 'important');
+                    cur.style.setProperty('width', '100%', 'important');
+                    cur.style.setProperty('height', '100%', 'important');
+                    cur.style.setProperty('transform', 'none', 'important');
+                    if (cur.paused && !cur.ended) { try { cur.play(); } catch(e){} }
+                }
+                lockPipFrame();
+                if (!window.__lkPipObs) {
+                    window.__lkPipObs = new MutationObserver(function() {
+                        if (document.getElementById('__lk_pip_style')) lockPipFrame();
+                    });
+                    window.__lkPipObs.observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['style', 'class'] });
+                }
                 if (!window.__lkPipTimer) {
                     window.__lkPipTimer = setInterval(function() {
-                        if (!document.getElementById('__lk_pip_style')) { clearInterval(window.__lkPipTimer); window.__lkPipTimer = null; return; }
-                        var cur = document.querySelector('.__lk_pip_video') || document.querySelector('video');
-                        if (cur) {
-                            cur.classList.add('__lk_pip_video');
-                            cur.style.setProperty('width', '100vw', 'important');
-                            cur.style.setProperty('height', '100vh', 'important');
-                            cur.style.setProperty('top', '0px', 'important');
-                            cur.style.setProperty('left', '0px', 'important');
+                        if (!document.getElementById('__lk_pip_style')) {
+                            clearInterval(window.__lkPipTimer); window.__lkPipTimer = null;
+                            if (window.__lkPipObs) { window.__lkPipObs.disconnect(); window.__lkPipObs = null; }
+                            return;
                         }
-                    }, 350);
+                        lockPipFrame();
+                    }, 120);
                 }
             })();
             """.trimIndent()
@@ -3185,7 +3206,10 @@ class MainActivity : AppCompatActivity() {
         if (isInPictureInPictureMode) {
             bottomDock?.visibility = View.GONE
             progressBar?.visibility = View.GONE
-            currentTab().webView.evaluateJavascript(buildPipPinJs(true), null)
+            val activeWv = currentTab().webView
+            activeWv.onResume()
+            activeWv.resumeTimers()
+            activeWv.evaluateJavascript(buildPipPinJs(true), null)
         } else {
             bottomDock?.visibility = View.VISIBLE
             currentTab().webView.evaluateJavascript(buildPipPinJs(false), null)
@@ -3202,8 +3226,8 @@ class MainActivity : AppCompatActivity() {
             <html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
             <style>
               html,body{margin:0;padding:0;background:#0F131C;color:#FFD166;font-family:sans-serif;overflow:hidden;touch-action:manipulation;}
-              #hud{position:fixed;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;font-weight:bold;font-size:16px;z-index:2;}
-              button{background:#FFD166;color:#0F131C;border:none;border-radius:8px;padding:6px 12px;font-weight:bold;}
+              #hud{position:fixed;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:15px;z-index:2;}
+              button{background:#FFD166;color:#0F131C;border:none;border-radius:10px;padding:7px 14px;font-weight:bold;}
               canvas{display:block;width:100vw;height:100vh;}
             </style></head><body>
             <div id="hud"><span id="sc">Score: 0 | Best: $highScore</span><button onclick="AndroidGame.close()">✕ Schließen</button></div>
@@ -3211,35 +3235,70 @@ class MainActivity : AppCompatActivity() {
             <script>
               const c=document.getElementById('c'),x=c.getContext('2d');
               let W,H,ground;
-              function res(){W=c.width=innerWidth;H=c.height=innerHeight;ground=H*0.72;}
+              function res(){W=c.width=innerWidth;H=c.height=innerHeight;ground=H*0.74;}
               res(); addEventListener('resize',res);
-              let best=$highScore, score=0, speed=6, over=false;
-              let lion={x:60,y:0,vy:0,w:36,h:36,grounded:true};
+              let best=$highScore, score=0, speed=4.2, over=false, bgOffset=0;
+              let lion={x:56,y:0,vy:0,w:36,h:36,jumps:0};
               lion.y=ground-lion.h;
-              let obs=[], spawn=0;
+              let obs=[], coins=[], parts=[], spawn=40, coinSpawn=90;
+              const stars=Array.from({length:36},()=>({x:Math.random(),y:Math.random()*0.55,r:1+Math.random()*1.8}));
+              function spawnDust(px,py){for(let i=0;i<6;i++)parts.push({x:px,y:py,vx:-1-Math.random()*2,vy:-Math.random()*2.5,life:18});}
               function jump(){
-                if(over){over=false;score=0;speed=6;obs=[];lion.y=ground-lion.h;lion.vy=0;return;}
-                if(lion.grounded){lion.vy=-13.5;lion.grounded=false;}
+                if(over){over=false;score=0;speed=4.2;obs=[];coins=[];parts=[];lion.y=ground-lion.h;lion.vy=0;lion.jumps=0;return;}
+                if(lion.jumps<2){lion.vy=lion.jumps===0?-12.2:-10.8;lion.jumps++;spawnDust(lion.x+14,lion.y+lion.h);}
               }
               addEventListener('touchstart',e=>{if(e.target.tagName!=='BUTTON'){e.preventDefault();jump();}},{passive:false});
               addEventListener('mousedown',e=>{if(e.target.tagName!=='BUTTON')jump();});
+              function drawBg(){
+                const stage=Math.floor(score/200)%3;
+                const g=x.createLinearGradient(0,0,0,ground);
+                if(stage===0){g.addColorStop(0,'#090D16');g.addColorStop(1,'#16213E');}
+                else if(stage===1){g.addColorStop(0,'#2B1055');g.addColorStop(1,'#B5651D');}
+                else{g.addColorStop(0,'#1A2A3A');g.addColorStop(1,'#3E5C76');}
+                x.fillStyle=g; x.fillRect(0,0,W,H);
+                if(stage===0){
+                  x.fillStyle='rgba(255,209,102,0.75)';
+                  stars.forEach(s=>{x.beginPath();x.arc(s.x*W,s.y*H,s.r,0,Math.PI*2);x.fill();});
+                }
+                x.fillStyle=stage===1?'rgba(255,209,102,0.18)':'rgba(255,255,255,0.06)';
+                bgOffset=(bgOffset+speed*0.25)%240;
+                for(let mx=-bgOffset;mx<W+240;mx+=240){
+                  x.beginPath();x.moveTo(mx,ground);x.lineTo(mx+120,ground-85);x.lineTo(mx+240,ground);x.closePath();x.fill();
+                }
+                x.fillStyle='#121622'; x.fillRect(0,ground,W,H-ground);
+                x.strokeStyle='#FFD166'; x.lineWidth=2.5; x.beginPath(); x.moveTo(0,ground); x.lineTo(W,ground); x.stroke();
+              }
               function loop(){
-                x.fillStyle='#0F131C'; x.fillRect(0,0,W,H);
-                x.strokeStyle='#FFD166'; x.lineWidth=2; x.beginPath(); x.moveTo(0,ground); x.lineTo(W,ground); x.stroke();
+                drawBg();
                 if(!over){
-                  score+=0.15; speed=6+Math.min(9,score/120);
-                  lion.vy+=0.65; lion.y+=lion.vy;
-                  if(lion.y>=ground-lion.h){lion.y=ground-lion.h;lion.vy=0;lion.grounded=true;}
+                  score+=0.11; speed=4.2+Math.min(5.5,score/180);
+                  lion.vy+=0.56; lion.y+=lion.vy;
+                  if(lion.y>=ground-lion.h){
+                    if(lion.jumps>0)spawnDust(lion.x+16,ground);
+                    lion.y=ground-lion.h;lion.vy=0;lion.jumps=0;
+                  }
                   spawn--;
                   if(spawn<=0){
-                    const tall=Math.random()>0.45;
-                    obs.push({x:W+20,y:ground-(tall?42:26),w:22,h:tall?42:26});
-                    spawn=Math.floor(55+Math.random()*55);
+                    const tall=Math.random()>0.5;
+                    obs.push({x:W+20,y:ground-(tall?40:25),w:22,h:tall?40:25});
+                    spawn=Math.floor(72+Math.random()*65);
+                  }
+                  coinSpawn--;
+                  if(coinSpawn<=0){
+                    coins.push({x:W+20,y:ground-75-Math.random()*45,r:11});
+                    coinSpawn=Math.floor(130+Math.random()*110);
+                  }
+                  for(let i=coins.length-1;i>=0;i--){
+                    coins[i].x-=speed;
+                    if(coins[i].x<-20)coins.splice(i,1);
+                    else if(Math.hypot((lion.x+18)-coins[i].x,(lion.y+18)-coins[i].y)<26){
+                      score+=25; spawnDust(coins[i].x,coins[i].y); coins.splice(i,1);
+                    }
                   }
                   for(let i=obs.length-1;i>=0;i--){
                     obs[i].x-=speed;
                     if(obs[i].x+obs[i].w<0) obs.splice(i,1);
-                    else if(lion.x<obs[i].x+obs[i].w-4 && lion.x+lion.w-4>obs[i].x && lion.y+lion.h-4>obs[i].y){
+                    else if(lion.x+6<obs[i].x+obs[i].w-4 && lion.x+lion.w-6>obs[i].x+4 && lion.y+lion.h-4>obs[i].y+3){
                       over=true;
                       const sInt=Math.floor(score);
                       if(sInt>best){best=sInt; AndroidGame.saveBest(best);}
@@ -3247,12 +3306,20 @@ class MainActivity : AppCompatActivity() {
                   }
                   document.getElementById('sc').textContent='Score: '+Math.floor(score)+' | Best: '+best;
                 }
+                parts.forEach((p,idx)=>{p.x+=p.vx;p.y+=p.vy;p.life--;x.fillStyle='rgba(255,209,102,'+(p.life/18)+')';x.fillRect(p.x,p.y,4,4);if(p.life<=0)parts.splice(idx,1);});
                 x.font='30px serif'; x.fillText('🦁',lion.x,lion.y+30);
-                x.fillStyle='#FF5964';
-                obs.forEach(o=>{x.fillRect(o.x,o.y,o.w,o.h);});
+                coins.forEach(cn=>{x.font='20px serif';x.fillText('👑',cn.x-10,cn.y+7);});
+                obs.forEach(o=>{
+                  const og=x.createLinearGradient(o.x,o.y,o.x,o.y+o.h);
+                  og.addColorStop(0,'#FFE082'); og.addColorStop(1,'#D49B27');
+                  x.fillStyle=og; x.beginPath(); x.roundRect(o.x,o.y,o.w,o.h,6); x.fill();
+                  x.strokeStyle='#FFF3B0'; x.lineWidth=1.2; x.stroke();
+                });
                 if(over){
-                  x.fillStyle='#FFD166'; x.font='bold 24px sans-serif'; x.textAlign='center';
-                  x.fillText('Game Over! Tippen zum Neustart',W/2,H*0.42); x.textAlign='left';
+                  x.fillStyle='#FFD166'; x.font='bold 22px sans-serif'; x.textAlign='center';
+                  x.fillText('Game Over! Tippen zum Neustart',W/2,H*0.40);
+                  x.font='14px sans-serif'; x.fillText('Tipp: 2x tippen = Doppelsprung • 👑 = +25 Punkte',W/2,H*0.46);
+                  x.textAlign='left';
                 }
                 requestAnimationFrame(loop);
               }
