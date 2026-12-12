@@ -608,10 +608,14 @@ class MainActivity : AppCompatActivity() {
                         window.__lkYtAdGuard = setInterval(function() {
                             var player = document.querySelector('.html5-video-player');
                             var v = document.querySelector('video');
-                            if (player && player.classList.contains('ad-showing') && v) {
-                                v.muted = true;
-                                if (isFinite(v.duration) && v.duration > 0) {
-                                    v.currentTime = v.duration;
+                            if (player && v) {
+                                if (player.classList.contains('ad-showing')) {
+                                    v.muted = true;
+                                    if (isFinite(v.duration) && v.duration > 0) {
+                                        v.currentTime = v.duration;
+                                    }
+                                } else if (v.muted && !window.__lkPipUserPaused) {
+                                    v.muted = false;
                                 }
                             }
                             var skip = document.querySelector('.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button');
@@ -3158,6 +3162,7 @@ class MainActivity : AppCompatActivity() {
         if (!adBlockEnabled || rawUrl.isNullOrBlank()) return false
         val u = rawUrl.lowercase()
         if (u.startsWith("data:") || u.startsWith("blob:") || u.startsWith("about:")) return false
+        if (u.contains("googlevideo.com/videoplayback") && !u.contains("&oad=") && !u.contains("&ctier=l")) return false
         val hit = adHosts.any { u.contains(it) } || uBlockPatterns.any { u.contains(it) }
         if (hit) {
             blockedCount++
@@ -3222,6 +3227,7 @@ class MainActivity : AppCompatActivity() {
                     window.addEventListener('visibilitychange', window.__lkPipVisBlocker, true);
                 }
 
+                try { v.muted = false; v.volume = 1.0; } catch(e){}
                 if (v.paused && !v.ended) { try { v.play(); } catch(e){} }
                 if (!v.__lkPauseGuard) {
                     v.__lkPauseGuard = true;
