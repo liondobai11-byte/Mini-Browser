@@ -620,7 +620,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 })();
             """.trimIndent()
-            wv.evaluateJavascript(ublockJs, null)
+            webView.evaluateJavascript(ublockJs, null)
         }
         val lowUrl = (url ?: "").lowercase()
         if (lowUrl.contains("youtube.com") || lowUrl.contains("youtu.be")) {
