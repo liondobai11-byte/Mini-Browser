@@ -371,12 +371,30 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun createNewTab(url: String? = null, switchTo: Boolean = true, skipSave: Boolean = false): BrowserTab {
+        var pullStartY = 0f
+        var pullCanRefresh = false
         val wv = WebView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
             visibility = View.GONE
+            setOnTouchListener { v, event ->
+                when (event.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        pullStartY = event.y
+                        pullCanRefresh = (v.scrollY == 0)
+                    }
+                    android.view.MotionEvent.ACTION_UP -> {
+                        if (pullCanRefresh && v.scrollY == 0 && (event.y - pullStartY) > 260f) {
+                            pullCanRefresh = false
+                            Toast.makeText(this@MainActivity, "↻ Seite wird aktualisiert...", Toast.LENGTH_SHORT).show()
+                            reload()
+                        }
+                    }
+                }
+                false
+            }
         }
         val tab = BrowserTab(webView = wv)
         configureWebView(tab)
@@ -1144,7 +1162,7 @@ class MainActivity : AppCompatActivity() {
         sheet.addView(titleView)
 
         val grid = GridLayout(this).apply {
-            columnCount = 3
+            columnCount = 1
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -1153,54 +1171,7 @@ class MainActivity : AppCompatActivity() {
 
         data class MenuTile(val iconRes: Int, val label: String, val action: () -> Unit)
         val tiles = listOf(
-            MenuTile(R.drawable.ic_lk_add, "Neuer Tab") { dialog.dismiss(); createNewTab(switchTo = true) },
-            MenuTile(R.drawable.ic_lk_incognito, "Privater Tab") { dialog.dismiss(); openPrivateTab() },
-            MenuTile(R.drawable.ic_lk_reader, "Lese-Modus") { dialog.dismiss(); toggleReaderMode() },
-            MenuTile(R.drawable.ic_lk_zoom, "Seiten-Zoom") { dialog.dismiss(); showPageZoomDialog() },
-            MenuTile(R.drawable.ic_lk_settings, "Einstellungen") { dialog.dismiss(); showFullSettingsDialog() },
-            MenuTile(R.drawable.ic_lk_home_add, "Zum Startbildschirm") { dialog.dismiss(); showAddToHomeScreenDialog() },
-            MenuTile(R.drawable.ic_lk_fullscreen, if (isFullscreenMode) "Vollbild AN" else "Vollbild AUS") {
-                isFullscreenMode = !isFullscreenMode
-                applyFullscreenMode(isFullscreenMode)
-                dialog.dismiss()
-            },
-            MenuTile(R.drawable.ic_lk_search, "Suche: $selectedSearchEngine") {
-                dialog.dismiss()
-                showSearchEngineDialog()
-            },
-            MenuTile(R.drawable.ic_lk_gaming, if (gamingModeEnabled) "Gaming AN" else "Gaming AUS") {
-                gamingModeEnabled = !gamingModeEnabled
-                saveSettings()
-                applyGamingMode(showToast = true)
-                dialog.dismiss()
-            },
-            MenuTile(R.drawable.ic_lk_shield, "Adblocker") { dialog.dismiss(); showExtensionsDialog() },
-            MenuTile(R.drawable.ic_lk_bluetooth, "Bluetooth") { dialog.dismiss(); openBluetoothSettings() },
-            MenuTile(R.drawable.ic_lk_desktop, if (desktopModeEnabled) "Mobil-Seite" else "Desktop-Seite") {
-                desktopModeEnabled = !desktopModeEnabled
-                val ua = if (desktopModeEnabled) {
-                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-                } else {
-                    WebSettings.getDefaultUserAgent(this).replace("; wv", "")
-                }
-                tabs.forEach { it.webView.settings.userAgentString = ua }
-                val tab = currentTab()
-                if (!tab.isHome) tab.webView.reload()
-                Toast.makeText(this, if (desktopModeEnabled) "Desktop-Ansicht aktiv" else "Mobile Ansicht aktiv", Toast.LENGTH_SHORT).show()
-                dialog.dismiss()
-            },
-            MenuTile(R.drawable.ic_lk_refresh, "Neu laden") {
-                val tab = currentTab()
-                if (!tab.isHome) tab.webView.reload()
-                dialog.dismiss()
-            },
-            MenuTile(R.drawable.ic_lk_trash, "Cache leeren") {
-                tabs.forEach { it.webView.clearCache(true) }
-                blockedCount = 0
-                updateStatusCard()
-                Toast.makeText(this, "Cache geleert (Logins bleiben erhalten)", Toast.LENGTH_SHORT).show()
-                dialog.dismiss()
-            }
+            MenuTile(R.drawable.ic_lk_settings, "Einstellungen") { dialog.dismiss(); showFullSettingsDialog() }
         )
 
         for (tile in tiles) {
@@ -1678,6 +1649,116 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#0B0D12"))
         }
+
+        fun addSettingsCategory(title: String) {
+            root.addView(TextView(this).apply {
+                text = title
+                setTextColor(getAccentColor())
+                textSize = 13f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(8, 22, 8, 8)
+            })
+        }
+
+        fun addSettingsRowButton(iconRes: Int, label: String, onClick: () -> Unit) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(24, 22, 24, 22)
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor("#222736"))
+                    cornerRadius = 22f
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { setMargins(0, 6, 0, 6) }
+                setOnClickListener { onClick() }
+            }
+            val ic = android.widget.ImageView(this).apply {
+                setImageResource(iconRes)
+                setColorFilter(getAccentColor())
+                layoutParams = LinearLayout.LayoutParams(52, 52).apply { setMargins(0, 0, 20, 0) }
+            }
+            val tv = TextView(this).apply {
+                text = label
+                setTextColor(Color.WHITE)
+                textSize = 14f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val arrow = TextView(this).apply {
+                text = "›"
+                setTextColor(Color.parseColor("#94A3B8"))
+                textSize = 18f
+            }
+            row.addView(ic)
+            row.addView(tv)
+            row.addView(arrow)
+            root.addView(row)
+        }
+
+        addSettingsCategory("TABS & NAVIGATION")
+        addSettingsRowButton(R.drawable.ic_lk_add, "Neuer Tab") { createNewTab(switchTo = true) }
+        addSettingsRowButton(R.drawable.ic_lk_incognito, "Privater Tab") { openPrivateTab() }
+        if (!lastClosedTabUrl.isNullOrBlank()) {
+            addSettingsRowButton(R.drawable.ic_lk_refresh, "Letzten Tab wiederherstellen") {
+                val u = lastClosedTabUrl
+                lastClosedTabUrl = null
+                if (!u.isNullOrBlank()) createNewTab(url = u, switchTo = true)
+            }
+        }
+        addSettingsRowButton(R.drawable.ic_lk_refresh, "Aktuelle Seite neu laden") {
+            val tab = currentTab()
+            if (!tab.isHome) tab.webView.reload()
+        }
+        addSettingsRowButton(R.drawable.ic_lk_home_add, "Zum Startbildschirm hinzufügen") { showAddToHomeScreenDialog() }
+
+        addSettingsCategory("ANSICHT & KOMFORT")
+        addSettingsRowButton(R.drawable.ic_lk_reader, "Lese-Modus umschalten") { toggleReaderMode() }
+        addSettingsRowButton(R.drawable.ic_lk_zoom, "Seiten-Zoom anpassen") { showPageZoomDialog() }
+        addSettingsRowButton(R.drawable.ic_lk_fullscreen, if (isFullscreenMode) "Vollbild: AN (ausschalten)" else "Vollbild: AUS (einschalten)") {
+            isFullscreenMode = !isFullscreenMode
+            applyFullscreenMode(isFullscreenMode)
+        }
+        addSettingsRowButton(R.drawable.ic_lk_desktop, if (desktopModeEnabled) "Desktop-Seite: AN (Mobil wählen)" else "Desktop-Seite: AUS (Desktop wählen)") {
+            desktopModeEnabled = !desktopModeEnabled
+            val ua = if (desktopModeEnabled) {
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            } else {
+                WebSettings.getDefaultUserAgent(this).replace("; wv", "")
+            }
+            tabs.forEach { it.webView.settings.userAgentString = ua }
+            val tab = currentTab()
+            if (!tab.isHome) tab.webView.reload()
+            Toast.makeText(this, if (desktopModeEnabled) "Desktop-Ansicht aktiv" else "Mobile Ansicht aktiv", Toast.LENGTH_SHORT).show()
+        }
+        addSettingsRowButton(R.drawable.ic_lk_search, "Suchmaschine: $selectedSearchEngine") { showSearchEngineDialog() }
+
+        addSettingsCategory("LEISTUNG, SCHUTZ & EXTRAS")
+        addSettingsRowButton(R.drawable.ic_lk_gaming, if (gamingModeEnabled) "Gaming-Modus: AN" else "Gaming-Modus: AUS") {
+            gamingModeEnabled = !gamingModeEnabled
+            saveSettings()
+            applyGamingMode(showToast = true)
+        }
+        addSettingsRowButton(R.drawable.ic_lk_shield, "Adblocker & Erweiterungen") { showExtensionsDialog() }
+        addSettingsRowButton(R.drawable.ic_lk_gaming, "🎮 Lion Runner Minispiel starten") { openLionRunnerGame() }
+        addSettingsRowButton(R.drawable.ic_lk_settings, "Als Standard-Browser festlegen") {
+            try {
+                startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+            } catch (_: Exception) {
+                Toast.makeText(this, "Bitte in Android-Einstellungen -> Apps -> Standard-Apps wählen", Toast.LENGTH_LONG).show()
+            }
+        }
+        addSettingsRowButton(R.drawable.ic_lk_bluetooth, "Bluetooth-Einstellungen") { openBluetoothSettings() }
+        addSettingsRowButton(R.drawable.ic_lk_trash, "Cache leeren (Logins bleiben erhalten)") {
+            tabs.forEach { it.webView.clearCache(true) }
+            blockedCount = 0
+            updateStatusCard()
+            Toast.makeText(this, "Cache geleert (Logins bleiben erhalten)", Toast.LENGTH_SHORT).show()
+        }
+
+        addSettingsCategory("ERWEITERTE BROWSER-EINSTELLUNGEN")
 
 
         // Kopfzeile mit Zurück-Pfeil
@@ -3075,9 +3156,7 @@ class MainActivity : AppCompatActivity() {
             try {
                 val builder = android.app.PictureInPictureParams.Builder()
                     .setAspectRatio(android.util.Rational(16, 9))
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                    builder.setAutoEnterEnabled(true)
-                }
+
                 val entered = enterPictureInPictureMode(builder.build())
                 if (!entered) {
                     tab.webView.evaluateJavascript(buildPipPinJs(false), null)
