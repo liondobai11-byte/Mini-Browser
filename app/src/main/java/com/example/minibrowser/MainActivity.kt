@@ -210,7 +210,6 @@ class MainActivity : AppCompatActivity() {
     private var desktopModeEnabled = false
     private var currentTheme = "gold"
     private var blockedCount = 0
-    private var forceDarkDevEnabled: Boolean = false
 
     private val adHosts = listOf(
         "doubleclick.net", "googlesyndication.com", "googleadservices.com",
@@ -595,19 +594,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun injectPageScripts(webView: WebView, url: String?) {
-        if (forceDarkDevEnabled) {
-            val darkCss = """
-                (function() {
-                    if (!document.getElementById('__lk_force_dark')) {
-                        var st = document.createElement('style');
-                        st.id = '__lk_force_dark';
-                        st.textContent = 'html { filter: invert(0.92) hue-rotate(180deg) !important; background: #111 !important; } img, video, picture, canvas, [style*="background-image"] { filter: invert(1) hue-rotate(180deg) !important; }';
-                        (document.head || document.documentElement).appendChild(st);
-                    }
-                })();
-            """.trimIndent()
-            webView.evaluateJavascript(darkCss, null)
-        }
         if (adBlockEnabled) {
             val ublockJs = """
                 (function() {
@@ -1728,15 +1714,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onNewIntent(intent: android.content.Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        val incomingUrl = intent.dataString
-        if (!incomingUrl.isNullOrBlank() && (incomingUrl.startsWith("http://") || incomingUrl.startsWith("https://"))) {
-            createNewTab(url = incomingUrl, switchTo = true)
-        }
-    }
-
     private fun showFullSettingsDialog() {
         // Design & LockStar Studio Sektion
         val dialog = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
@@ -1810,15 +1787,6 @@ class MainActivity : AppCompatActivity() {
         addSettingsRowButton(R.drawable.ic_lk_home_add, "Zum Startbildschirm hinzufügen") { showAddToHomeScreenDialog() }
 
         addSettingsCategory("ANSICHT & KOMFORT")
-        addSettingsRowButton(
-            R.drawable.ic_lk_reader,
-            if (forceDarkDevEnabled) "🌙 Force Dark Mode: AN" else "🌙 Force Dark Mode: AUS"
-        ) {
-            forceDarkDevEnabled = !forceDarkDevEnabled
-            val tab = currentTab()
-            if (!tab.isHome) tab.webView.reload()
-            Toast.makeText(this, if (forceDarkDevEnabled) "Force Dark Mode AN" else "Force Dark Mode AUS", Toast.LENGTH_SHORT).show()
-        }
         addSettingsRowButton(R.drawable.ic_lk_reader, "Lese-Modus umschalten") { toggleReaderMode() }
         addSettingsRowButton(R.drawable.ic_lk_zoom, "Seiten-Zoom anpassen") { showPageZoomDialog() }
         addSettingsRowButton(R.drawable.ic_lk_fullscreen, if (isFullscreenMode) "Vollbild: AN (ausschalten)" else "Vollbild: AUS (einschalten)") {
