@@ -3106,7 +3106,33 @@ class MainActivity : AppCompatActivity() {
                 var vids = Array.from(document.querySelectorAll('video'));
                 var v = vids.find(function(x) { return !x.paused && x.readyState > 1; }) || vids[0];
                 if (!v) return;
+                window.__lkPipUserPaused = false;
+                try {
+                    Object.defineProperty(document, 'hidden', { configurable: true, get: function() { return false; } });
+                    Object.defineProperty(document, 'visibilityState', { configurable: true, get: function() { return 'visible'; } });
+                } catch(e) {}
+                if (!window.__lkPipVisBlocker) {
+                    window.__lkPipVisBlocker = function(e) {
+                        if (document.getElementById('__lk_pip_style')) {
+                            e.stopImmediatePropagation();
+                        }
+                    };
+                    document.addEventListener('visibilitychange', window.__lkPipVisBlocker, true);
+                    window.addEventListener('visibilitychange', window.__lkPipVisBlocker, true);
+                }
                 if (v.paused && !v.ended) { try { v.play(); } catch(e){} }
+                if (!v.__lkPauseGuard) {
+                    v.__lkPauseGuard = true;
+                    v.addEventListener('pause', function() {
+                        if (document.getElementById('__lk_pip_style') && !window.__lkPipUserPaused && !v.ended) {
+                            setTimeout(function() {
+                                if (document.getElementById('__lk_pip_style') && !window.__lkPipUserPaused && v.paused && !v.ended) {
+                                    try { v.play(); } catch(e){}
+                                }
+                            }, 30);
+                        }
+                    });
+                }
                 if (!window.__lkPipOrigParent && v.parentNode && v.parentNode !== document.body) {
                     window.__lkPipOrigParent = v.parentNode;
                     window.__lkPipOrigNext = v.nextSibling;
@@ -3160,6 +3186,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             """
             (function() {
+                window.__lkPipUserPaused = false;
                 if (window.__lkPipTimer) { clearInterval(window.__lkPipTimer); window.__lkPipTimer = null; }
                 if (window.__lkPipVideoObs) { window.__lkPipVideoObs.disconnect(); window.__lkPipVideoObs = null; }
                 var st = document.getElementById('__lk_pip_style');
@@ -3228,9 +3255,11 @@ class MainActivity : AppCompatActivity() {
                             var v = window.__lkPipVideoRef || document.querySelector('video');
                             if (!v) return 'paused';
                             if (v.paused) {
+                                window.__lkPipUserPaused = false;
                                 v.play();
                                 return 'playing';
                             } else {
+                                window.__lkPipUserPaused = true;
                                 v.pause();
                                 return 'paused';
                             }
