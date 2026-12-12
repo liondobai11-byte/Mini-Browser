@@ -3206,8 +3206,10 @@ class MainActivity : AppCompatActivity() {
                 var vids = Array.from(document.querySelectorAll('video'));
                 var v = vids.find(function(x) { return !x.paused && x.readyState > 1; }) || vids[0];
                 if (!v) return;
+                window.__lkPipActive = true;
                 window.__lkPipUserPaused = false;
                 window.__lkPipVideoRef = v;
+
                 try {
                     Object.defineProperty(document, 'hidden', { configurable: true, get: function() { return false; } });
                     Object.defineProperty(document, 'visibilityState', { configurable: true, get: function() { return 'visible'; } });
@@ -3219,7 +3221,7 @@ class MainActivity : AppCompatActivity() {
                     document.addEventListener('visibilitychange', window.__lkPipVisBlocker, true);
                     window.addEventListener('visibilitychange', window.__lkPipVisBlocker, true);
                 }
-                window.__lkPipActive = true;
+
                 if (v.paused && !v.ended) { try { v.play(); } catch(e){} }
                 if (!v.__lkPauseGuard) {
                     v.__lkPauseGuard = true;
@@ -3229,20 +3231,20 @@ class MainActivity : AppCompatActivity() {
                                 if (window.__lkPipActive && !window.__lkPipUserPaused && v.paused && !v.ended) {
                                     try { v.play(); } catch(e){}
                                 }
-                            }, 50);
+                            }, 60);
                         }
                     });
                 }
-                // 1. Bevorzugt echtes Hardware-Fullscreen (onShowCustomView) ohne DOM-Verschiebung -> 100% ruckelfrei!
-                if (!document.fullscreenElement) {
-                    var target = v.closest('.html5-video-player') || v;
-                    if (target.requestFullscreen) {
-                        target.requestFullscreen().catch(function(){});
-                    } else if (v.webkitEnterFullscreen) {
-                        try { v.webkitEnterFullscreen(); } catch(e){}
-                    }
+
+                // Eltern-Kette markieren, ohne das <video> im DOM zu verschieben (kein Player-Reset!)
+                v.classList.add('__lk_pip_vid');
+                var p = v.parentElement;
+                while (p && p !== document.body && p !== document.documentElement) {
+                    p.classList.add('__lk_pip_chain');
+                    p = p.parentElement;
                 }
-                // 2. Leichtgewichtiger CSS-Fallback ohne DOM-Umbau, falls Seite Fullscreen verweigert
+
+                // Einmaliges reines CSS ohne Timer/Observer -> 0% CPU-Last, kein Ruckeln, kein linker Rand
                 var st = document.getElementById('__lk_pip_style');
                 if (!st) {
                     st = document.createElement('style');
@@ -3250,8 +3252,10 @@ class MainActivity : AppCompatActivity() {
                     document.head.appendChild(st);
                 }
                 st.textContent =
-                    'html, body { background: #000 !important; overflow: hidden !important; }' +
-                    'ytm-mobile-topbar-renderer, ytm-pivot-bar-renderer, ytm-single-column-watch-next-results-renderer, #header-bar { display: none !important; }';
+                    'html, body { background: #000 !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; width: 100vw !important; height: 100vh !important; }' +
+                    'body * { visibility: hidden !important; }' +
+                    '.__lk_pip_chain { visibility: visible !important; position: static !important; transform: none !important; contain: none !important; overflow: visible !important; clip-path: none !important; mask: none !important; width: auto !important; height: auto !important; left: auto !important; top: auto !important; }' +
+                    'video.__lk_pip_vid { visibility: visible !important; display: block !important; position: fixed !important; inset: 0 !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100vw !important; height: 100vh !important; max-width: 100vw !important; max-height: 100vh !important; margin: 0 !important; padding: 0 !important; transform: none !important; z-index: 2147483647 !important; background: #000 !important; object-fit: contain !important; }';
             })();
             """.trimIndent()
         } else {
@@ -3261,9 +3265,8 @@ class MainActivity : AppCompatActivity() {
                 window.__lkPipUserPaused = false;
                 var st = document.getElementById('__lk_pip_style');
                 if (st) st.remove();
-                if (document.fullscreenElement && document.exitFullscreen) {
-                    document.exitFullscreen().catch(function(){});
-                }
+                document.querySelectorAll('.__lk_pip_vid').forEach(function(el) { el.classList.remove('__lk_pip_vid'); });
+                document.querySelectorAll('.__lk_pip_chain').forEach(function(el) { el.classList.remove('__lk_pip_chain'); });
                 window.__lkPipVideoRef = null;
             })();
             """.trimIndent()
