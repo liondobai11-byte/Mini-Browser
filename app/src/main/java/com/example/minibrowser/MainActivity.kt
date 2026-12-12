@@ -1714,6 +1714,68 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+        private fun showDeveloperOptionsDialog() {
+        val scroll = android.widget.ScrollView(this).apply {
+            setBackgroundColor(Color.parseColor("#161922"))
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(36, 28, 36, 28)
+        }
+        scroll.addView(container)
+
+        container.addView(TextView(this).apply {
+            text = "🛠️ Entwickleroptionen"
+            setTextColor(getAccentColor())
+            textSize = 18f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(0, 0, 0, 18)
+        })
+
+        val dlg = android.app.AlertDialog.Builder(this)
+            .setView(scroll)
+            .setNegativeButton("Zurück") { _, _ -> showFullSettingsDialog() }
+            .create()
+
+        val pipCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 20, 24, 20)
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#222736"))
+                cornerRadius = 20f
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 8, 0, 8) }
+            setOnClickListener {
+                pipDevEnabled = !pipDevEnabled
+                Toast.makeText(
+                    this@MainActivity,
+                    if (pipDevEnabled) "PiP Pop-up (Beta) aktiviert" else "PiP Pop-up (Beta) deaktiviert",
+                    Toast.LENGTH_SHORT
+                ).show()
+                dlg.dismiss()
+                showDeveloperOptionsDialog()
+            }
+        }
+        pipCard.addView(TextView(this).apply {
+            text = if (pipDevEnabled) "Bild-im-Bild Pop-up (Beta): AN" else "Bild-im-Bild Pop-up (Beta): AUS"
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+        })
+        pipCard.addView(TextView(this).apply {
+            text = "Experimenteller Video-Miniplayer (bekanntes Audio-Stottern auf manchen Geräten)"
+            setTextColor(Color.parseColor("#94A3B8"))
+            textSize = 12f
+            setPadding(0, 4, 0, 0)
+        })
+        container.addView(pipCard)
+
+        dlg.show()
+    }
+
     private fun showFullSettingsDialog() {
         // Design & LockStar Studio Sektion
         val dialog = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
@@ -2123,6 +2185,11 @@ class MainActivity : AppCompatActivity() {
         addSettingRow("Nach Updates suchen", "Installierte Version: v$currentVer • Auf neue Releases prüfen") {
             dialog.dismiss()
             checkForAppUpdates(silent = false)
+        }
+
+        addSettingRow("🛠️ Entwickleroptionen", "Experimentelle Funktionen & Beta-Tests verwalten") {
+            dialog.dismiss()
+            showDeveloperOptionsDialog()
         }
 
         scroll.addView(content)
