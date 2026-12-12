@@ -1804,6 +1804,26 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Cache geleert (Logins bleiben erhalten)", Toast.LENGTH_SHORT).show()
         }
 
+        addSettingsCategory("ENTWICKLEROPTIONEN")
+        addSettingsRowButton(
+            R.drawable.ic_lk_fullscreen,
+            if (pipDevEnabled) "Bild-im-Bild Pop-up (Beta): AN" else "Bild-im-Bild Pop-up (Beta): AUS"
+        ) {
+            pipDevEnabled = !pipDevEnabled
+            Toast.makeText(
+                this,
+                if (pipDevEnabled) "Entwickleroption: PiP Pop-up aktiviert" else "Entwickleroption: PiP Pop-up deaktiviert",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        addSettingsRowButton(R.drawable.ic_lk_fullscreen, "Bild-im-Bild Pop-up jetzt testen") {
+            if (pipDevEnabled) {
+                triggerMiniPlayerPip()
+            } else {
+                Toast.makeText(this, "Bitte zuerst PiP Pop-up (Beta) aktivieren", Toast.LENGTH_SHORT).show()
+            }
+        }
+
         addSettingsCategory("ERWEITERTE BROWSER-EINSTELLUNGEN")
 
 
@@ -3279,6 +3299,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var pipDevEnabled: Boolean = true
+    private var pipWakeLock: android.os.PowerManager.WakeLock? = null
     private var isPipVideoPlaying: Boolean = true
     private var pipControlReceiver: android.content.BroadcastReceiver? = null
 
@@ -3391,7 +3413,7 @@ class MainActivity : AppCompatActivity() {
         super.onUserLeaveHint()
         val tab = currentTab()
         val liveUrl = (tab.webView.url ?: tab.url).lowercase()
-        if (!tab.isHome && (liveUrl.contains("youtube.com") || liveUrl.contains("youtu.be") || liveUrl.contains("twitch.tv"))) {
+        if (pipDevEnabled && !tab.isHome && (liveUrl.contains("youtube.com") || liveUrl.contains("youtu.be") || liveUrl.contains("twitch.tv"))) {
             triggerMiniPlayerPip()
         }
     }
@@ -3403,6 +3425,25 @@ class MainActivity : AppCompatActivity() {
         if (isInPictureInPictureMode) {
             bottomDock?.visibility = View.GONE
             progressBar?.visibility = View.GONE
+            try {
+                val am = getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    val req = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN)
+                        .setAudioAttributes(
+                            android.media.AudioAttributes.Builder()
+                                .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE)
+                                .build()
+                        )
+                        .build()
+                    am.requestAudioFocus(req)
+                }
+                val pm = getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+                if (pipWakeLock == null) {
+                    pipWakeLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "MiniBrowser::PipAudioLock")
+                }
+                if (pipWakeLock?.isHeld == false) pipWakeLock?.acquire(60 * 60 * 1000L)
+            } catch (_: Exception) {}
             registerPipReceiver()
             val activeWv = currentTab().webView
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
@@ -3416,6 +3457,9 @@ class MainActivity : AppCompatActivity() {
                 updatePipRemoteActions()
             }
         } else {
+            try {
+                if (pipWakeLock?.isHeld == true) pipWakeLock?.release()
+            } catch (_: Exception) {}
             unregisterPipReceiver()
             bottomDock?.visibility = View.VISIBLE
             currentTab().webView.evaluateJavascript(buildPipPinJs(false), null)
