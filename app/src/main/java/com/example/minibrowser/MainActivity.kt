@@ -565,6 +565,49 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun injectPageScripts(webView: WebView, url: String?) {
+        val lowUrl = (url ?: "").lowercase()
+        if (lowUrl.contains("youtube.com") || lowUrl.contains("youtu.be")) {
+            val shortsJs = """
+                (function() {
+                    if (!document.getElementById('__lk_shorts_css')) {
+                        var s = document.createElement('style');
+                        s.id = '__lk_shorts_css';
+                        s.textContent =
+                            'ytm-reel-shelf-renderer, ytd-reel-shelf-renderer, ' +
+                            'ytm-rich-section-renderer:has(a[href*="/shorts/"]), ' +
+                            'ytd-rich-section-renderer:has(a[href*="/shorts/"]), ' +
+                            'grid-shelf-view-model:has(a[href*="/shorts/"]), ' +
+                            'ytm-video-with-context-renderer:has(a[href*="/shorts/"]), ' +
+                            'ytd-video-renderer:has(a[href*="/shorts/"]), ' +
+                            'ytm-pivot-bar-item-renderer:has(.pivot-shorts), ' +
+                            'ytd-guide-entry-renderer:has(a[title="Shorts"]), ' +
+                            'ytd-mini-guide-entry-renderer:has(a[title="Shorts"]), ' +
+                            'a[href^="/shorts/"] { display: none !important; }';
+                        (document.head || document.documentElement).appendChild(s);
+                    }
+                    function cleanShorts() {
+                        if (location.pathname.startsWith('/shorts/')) {
+                            var vid = location.pathname.split('/shorts/')[1]?.split(/[?/]/)[0];
+                            if (vid) location.replace('https://m.youtube.com/watch?v=' + vid);
+                        }
+                        document.querySelectorAll('ytm-reel-shelf-renderer, ytd-reel-shelf-renderer, ytm-rich-section-renderer, grid-shelf-view-model, ytm-pivot-bar-item-renderer').forEach(function(el) {
+                            var txt = (el.innerText || '').trim();
+                            if (el.tagName.toLowerCase().includes('reel') || el.querySelector('a[href*="/shorts/"]') || /^shorts$/i.test(txt)) {
+                                el.style.setProperty('display', 'none', 'important');
+                            }
+                        });
+                    }
+                    cleanShorts();
+                    if (!window.__lkShortsObs) {
+                        window.__lkShortsObs = new MutationObserver(function() { cleanShorts(); });
+                        window.__lkShortsObs.observe(document.documentElement, { childList: true, subtree: true });
+                        window.addEventListener('yt-navigate-finish', cleanShorts);
+                        window.addEventListener('popstate', cleanShorts);
+                    }
+                })();
+            """.trimIndent()
+            webView.evaluateJavascript(shortsJs, null)
+        }
         if (url.isNullOrBlank()) return
         val sb = StringBuilder("(function() {")
 
@@ -1245,6 +1288,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun navigateTo(rawInput: String) {
+        val cleanCheck = rawInput.trim().lowercase()
+        if (cleanCheck == "lion://game" || cleanCheck == "lion://dino" || cleanCheck == "chrome://dino") {
+            openLionRunnerGame()
+            return
+        }
         val query = rawInput.trim()
         if (query.isEmpty()) return
 
@@ -2958,27 +3006,72 @@ class MainActivity : AppCompatActivity() {
         resultMsg.sendToTarget()
     }
 
+    private fun buildPipPinJs(enable: Boolean): String {
+        return if (enable) {
+            """
+            (function() {
+                var vids = Array.from(document.querySelectorAll('video'));
+                var v = vids.find(function(x) { return !x.paused && x.readyState > 1; }) || vids[0];
+                if (!v) return;
+                if (v.paused) { try { v.play(); } catch(e){} }
+                v.classList.add('__lk_pip_video');
+                var p = v.parentElement;
+                while (p && p !== document.body && p !== document.documentElement) {
+                    p.classList.add('__lk_pip_ancestor');
+                    p = p.parentElement;
+                }
+                var st = document.getElementById('__lk_pip_style');
+                if (!st) {
+                    st = document.createElement('style');
+                    st.id = '__lk_pip_style';
+                    document.head.appendChild(st);
+                }
+                st.textContent =
+                    'html, body { background: #000 !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; }' +
+                    'body * { visibility: hidden !important; }' +
+                    '.__lk_pip_ancestor { visibility: visible !important; position: static !important; transform: none !important; contain: none !important; overflow: visible !important; clip-path: none !important; mask: none !important; }' +
+                    '.__lk_pip_video { visibility: visible !important; position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100vw !important; height: 100vh !important; max-width: 100vw !important; max-height: 100vh !important; margin: 0 !important; padding: 0 !important; transform: none !important; z-index: 2147483647 !important; background: #000 !important; object-fit: contain !important; }';
+                if (!window.__lkPipTimer) {
+                    window.__lkPipTimer = setInterval(function() {
+                        if (!document.getElementById('__lk_pip_style')) { clearInterval(window.__lkPipTimer); window.__lkPipTimer = null; return; }
+                        var cur = document.querySelector('.__lk_pip_video') || document.querySelector('video');
+                        if (cur) {
+                            cur.classList.add('__lk_pip_video');
+                            cur.style.setProperty('width', '100vw', 'important');
+                            cur.style.setProperty('height', '100vh', 'important');
+                            cur.style.setProperty('top', '0px', 'important');
+                            cur.style.setProperty('left', '0px', 'important');
+                        }
+                    }, 350);
+                }
+            })();
+            """.trimIndent()
+        } else {
+            """
+            (function() {
+                if (window.__lkPipTimer) { clearInterval(window.__lkPipTimer); window.__lkPipTimer = null; }
+                var st = document.getElementById('__lk_pip_style');
+                if (st) st.remove();
+                document.querySelectorAll('.__lk_pip_video').forEach(function(el) {
+                    el.classList.remove('__lk_pip_video');
+                    el.style.removeProperty('width');
+                    el.style.removeProperty('height');
+                    el.style.removeProperty('top');
+                    el.style.removeProperty('left');
+                });
+                document.querySelectorAll('.__lk_pip_ancestor').forEach(function(el) {
+                    el.classList.remove('__lk_pip_ancestor');
+                });
+                window.dispatchEvent(new Event('resize'));
+            })();
+            """.trimIndent()
+        }
+    }
+
     fun triggerMiniPlayerPip() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             val tab = currentTab()
-            val prepJs = """
-                (function() {
-                    var v = document.querySelector('video');
-                    if (v) {
-                        if (v.paused) { try { v.play(); } catch(e){} }
-                        v.dataset.origStyle = v.getAttribute('style') || '';
-                        v.style.position = 'fixed';
-                        v.style.top = '0';
-                        v.style.left = '0';
-                        v.style.width = '100vw';
-                        v.style.height = '100vh';
-                        v.style.zIndex = '2147483647';
-                        v.style.backgroundColor = '#000';
-                        v.style.objectFit = 'contain';
-                    }
-                })();
-            """.trimIndent()
-            tab.webView.evaluateJavascript(prepJs, null)
+            tab.webView.evaluateJavascript(buildPipPinJs(true), null)
             try {
                 val builder = android.app.PictureInPictureParams.Builder()
                     .setAspectRatio(android.util.Rational(16, 9))
@@ -2987,9 +3080,11 @@ class MainActivity : AppCompatActivity() {
                 }
                 val entered = enterPictureInPictureMode(builder.build())
                 if (!entered) {
+                    tab.webView.evaluateJavascript(buildPipPinJs(false), null)
                     android.widget.Toast.makeText(this, "PiP wurde vom System blockiert", android.widget.Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
+                tab.webView.evaluateJavascript(buildPipPinJs(false), null)
                 android.widget.Toast.makeText(this, "PiP-Fehler: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
@@ -3011,38 +3106,98 @@ class MainActivity : AppCompatActivity() {
         if (isInPictureInPictureMode) {
             bottomDock?.visibility = View.GONE
             progressBar?.visibility = View.GONE
-            // Fallback: Falls Webseite kein natives Fullscreen erlaubt, Video-Element CSS-vollflächig ziehen
-            val cssPinVideo = """
-                (function() {
-                    var v = document.querySelector('video');
-                    if (v && !document.fullscreenElement) {
-                        v.dataset.origStyle = v.getAttribute('style') || '';
-                        v.style.position = 'fixed';
-                        v.style.top = '0';
-                        v.style.left = '0';
-                        v.style.width = '100vw';
-                        v.style.height = '100vh';
-                        v.style.zIndex = '2147483647';
-                        v.style.backgroundColor = '#000';
-                        v.style.objectFit = 'contain';
-                    }
-                })();
-            """.trimIndent()
-            currentTab().webView.evaluateJavascript(cssPinVideo, null)
+            currentTab().webView.evaluateJavascript(buildPipPinJs(true), null)
         } else {
             bottomDock?.visibility = View.VISIBLE
-            val cssRestoreVideo = """
-                (function() {
-                    var v = document.querySelector('video');
-                    if (v && v.dataset.origStyle !== undefined) {
-                        v.setAttribute('style', v.dataset.origStyle);
-                    }
-                })();
-            """.trimIndent()
-            currentTab().webView.evaluateJavascript(cssRestoreVideo, null)
+            currentTab().webView.evaluateJavascript(buildPipPinJs(false), null)
         }
     }
 
+
+    fun openLionRunnerGame() {
+        val prefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
+        val highScore = prefs.getInt("lion_runner_highscore", 0)
+        val gameDialog = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val html = """
+            <!DOCTYPE html>
+            <html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+            <style>
+              html,body{margin:0;padding:0;background:#0F131C;color:#FFD166;font-family:sans-serif;overflow:hidden;touch-action:manipulation;}
+              #hud{position:fixed;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;font-weight:bold;font-size:16px;z-index:2;}
+              button{background:#FFD166;color:#0F131C;border:none;border-radius:8px;padding:6px 12px;font-weight:bold;}
+              canvas{display:block;width:100vw;height:100vh;}
+            </style></head><body>
+            <div id="hud"><span id="sc">Score: 0 | Best: $highScore</span><button onclick="AndroidGame.close()">✕ Schließen</button></div>
+            <canvas id="c"></canvas>
+            <script>
+              const c=document.getElementById('c'),x=c.getContext('2d');
+              let W,H,ground;
+              function res(){W=c.width=innerWidth;H=c.height=innerHeight;ground=H*0.72;}
+              res(); addEventListener('resize',res);
+              let best=$highScore, score=0, speed=6, over=false;
+              let lion={x:60,y:0,vy:0,w:36,h:36,grounded:true};
+              lion.y=ground-lion.h;
+              let obs=[], spawn=0;
+              function jump(){
+                if(over){over=false;score=0;speed=6;obs=[];lion.y=ground-lion.h;lion.vy=0;return;}
+                if(lion.grounded){lion.vy=-13.5;lion.grounded=false;}
+              }
+              addEventListener('touchstart',e=>{if(e.target.tagName!=='BUTTON'){e.preventDefault();jump();}},{passive:false});
+              addEventListener('mousedown',e=>{if(e.target.tagName!=='BUTTON')jump();});
+              function loop(){
+                x.fillStyle='#0F131C'; x.fillRect(0,0,W,H);
+                x.strokeStyle='#FFD166'; x.lineWidth=2; x.beginPath(); x.moveTo(0,ground); x.lineTo(W,ground); x.stroke();
+                if(!over){
+                  score+=0.15; speed=6+Math.min(9,score/120);
+                  lion.vy+=0.65; lion.y+=lion.vy;
+                  if(lion.y>=ground-lion.h){lion.y=ground-lion.h;lion.vy=0;lion.grounded=true;}
+                  spawn--;
+                  if(spawn<=0){
+                    const tall=Math.random()>0.45;
+                    obs.push({x:W+20,y:ground-(tall?42:26),w:22,h:tall?42:26});
+                    spawn=Math.floor(55+Math.random()*55);
+                  }
+                  for(let i=obs.length-1;i>=0;i--){
+                    obs[i].x-=speed;
+                    if(obs[i].x+obs[i].w<0) obs.splice(i,1);
+                    else if(lion.x<obs[i].x+obs[i].w-4 && lion.x+lion.w-4>obs[i].x && lion.y+lion.h-4>obs[i].y){
+                      over=true;
+                      const sInt=Math.floor(score);
+                      if(sInt>best){best=sInt; AndroidGame.saveBest(best);}
+                    }
+                  }
+                  document.getElementById('sc').textContent='Score: '+Math.floor(score)+' | Best: '+best;
+                }
+                x.font='30px serif'; x.fillText('🦁',lion.x,lion.y+30);
+                x.fillStyle='#FF5964';
+                obs.forEach(o=>{x.fillRect(o.x,o.y,o.w,o.h);});
+                if(over){
+                  x.fillStyle='#FFD166'; x.font='bold 24px sans-serif'; x.textAlign='center';
+                  x.fillText('Game Over! Tippen zum Neustart',W/2,H*0.42); x.textAlign='left';
+                }
+                requestAnimationFrame(loop);
+              }
+              loop();
+            </script></body></html>
+        """.trimIndent()
+        val gameWebView = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            addJavascriptInterface(object {
+                @android.webkit.JavascriptInterface
+                fun saveBest(score: Int) {
+                    prefs.edit().putInt("lion_runner_highscore", score).apply()
+                }
+                @android.webkit.JavascriptInterface
+                fun close() {
+                    runOnUiThread { gameDialog.dismiss() }
+                }
+            }, "AndroidGame")
+            loadDataWithBaseURL("https://lion.local/", html, "text/html", "UTF-8", null)
+        }
+        gameDialog.setContentView(gameWebView)
+        gameDialog.setOnDismissListener { gameWebView.destroy() }
+        gameDialog.show()
+    }
 
     fun showFullScreenClockMode() {
         val prefs = getSharedPreferences("LionKingPrefs", MODE_PRIVATE)
