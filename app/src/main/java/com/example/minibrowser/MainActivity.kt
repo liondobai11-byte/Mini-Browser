@@ -3138,7 +3138,6 @@ class MainActivity : AppCompatActivity() {
                     cur.style.setProperty('width', '100vw', 'important');
                     cur.style.setProperty('height', '100vh', 'important');
                     cur.style.setProperty('transform', 'none', 'important');
-                    if (cur.paused && !cur.ended) { try { cur.play(); } catch(e){} }
                 }
                 enforceFullVideo();
                 window.dispatchEvent(new Event('resize'));
@@ -3190,20 +3189,106 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var isPipVideoPlaying: Boolean = true
+    private var pipControlReceiver: android.content.BroadcastReceiver? = null
+
+    private fun updatePipRemoteActions() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return
+        try {
+            val intent = android.content.Intent("com.example.minibrowser.PIP_TOGGLE_PLAY").setPackage(packageName)
+            val pendingIntent = android.app.PendingIntent.getBroadcast(
+                this,
+                401,
+                intent,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+            )
+            val iconRes = if (isPipVideoPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
+            val title = if (isPipVideoPlaying) "Pause" else "Start"
+            val action = android.app.RemoteAction(
+                android.graphics.drawable.Icon.createWithResource(this, iconRes),
+                title,
+                title,
+                pendingIntent
+            )
+            val params = android.app.PictureInPictureParams.Builder()
+                .setAspectRatio(android.util.Rational(16, 9))
+                .setActions(listOf(action))
+                .build()
+            setPictureInPictureParams(params)
+        } catch (_: Exception) {}
+    }
+
+    private fun registerPipReceiver() {
+        if (pipControlReceiver != null) return
+        pipControlReceiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+                if (intent?.action == "com.example.minibrowser.PIP_TOGGLE_PLAY") {
+                    val toggleJs = """
+                        (function() {
+                            var v = window.__lkPipVideoRef || document.querySelector('video');
+                            if (!v) return 'paused';
+                            if (v.paused) {
+                                v.play();
+                                return 'playing';
+                            } else {
+                                v.pause();
+                                return 'paused';
+                            }
+                        })();
+                    """.trimIndent()
+                    currentTab().webView.evaluateJavascript(toggleJs) { res ->
+                        isPipVideoPlaying = res?.contains("playing") == true
+                        updatePipRemoteActions()
+                    }
+                }
+            }
+        }
+        val filter = android.content.IntentFilter("com.example.minibrowser.PIP_TOGGLE_PLAY")
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(pipControlReceiver, filter, android.content.Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(pipControlReceiver, filter)
+        }
+    }
+
+    private fun unregisterPipReceiver() {
+        pipControlReceiver?.let {
+            try { unregisterReceiver(it) } catch (_: Exception) {}
+        }
+        pipControlReceiver = null
+    }
+
     fun triggerMiniPlayerPip() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             val tab = currentTab()
+            isPipVideoPlaying = true
+            registerPipReceiver()
             tab.webView.evaluateJavascript(buildPipPinJs(true), null)
             try {
+                val intent = android.content.Intent("com.example.minibrowser.PIP_TOGGLE_PLAY").setPackage(packageName)
+                val pendingIntent = android.app.PendingIntent.getBroadcast(
+                    this,
+                    401,
+                    intent,
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+                )
+                val action = android.app.RemoteAction(
+                    android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_media_pause),
+                    "Pause",
+                    "Pause",
+                    pendingIntent
+                )
                 val builder = android.app.PictureInPictureParams.Builder()
                     .setAspectRatio(android.util.Rational(16, 9))
-
+                    .setActions(listOf(action))
                 val entered = enterPictureInPictureMode(builder.build())
                 if (!entered) {
+                    unregisterPipReceiver()
                     tab.webView.evaluateJavascript(buildPipPinJs(false), null)
                     android.widget.Toast.makeText(this, "PiP wurde vom System blockiert", android.widget.Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
+                unregisterPipReceiver()
                 tab.webView.evaluateJavascript(buildPipPinJs(false), null)
                 android.widget.Toast.makeText(this, "PiP-Fehler: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
             }
@@ -3226,6 +3311,7 @@ class MainActivity : AppCompatActivity() {
         if (isInPictureInPictureMode) {
             bottomDock?.visibility = View.GONE
             progressBar?.visibility = View.GONE
+            registerPipReceiver()
             val activeWv = currentTab().webView
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                 activeWv.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
@@ -3233,7 +3319,12 @@ class MainActivity : AppCompatActivity() {
             activeWv.onResume()
             activeWv.resumeTimers()
             activeWv.evaluateJavascript(buildPipPinJs(true), null)
+            activeWv.evaluateJavascript("(function(){var v=window.__lkPipVideoRef||document.querySelector('video');return v&&!v.paused?'playing':'paused';})()") { res ->
+                isPipVideoPlaying = res?.contains("playing") == true
+                updatePipRemoteActions()
+            }
         } else {
+            unregisterPipReceiver()
             bottomDock?.visibility = View.VISIBLE
             currentTab().webView.evaluateJavascript(buildPipPinJs(false), null)
         }
