@@ -210,6 +210,12 @@ class MainActivity : AppCompatActivity() {
     private var desktopModeEnabled = false
     private var currentTheme = "gold"
     private var blockedCount = 0
+    private fun getAppPrefs() = getSharedPreferences("minibrowser_prefs", android.content.Context.MODE_PRIVATE)
+    private fun isPipEnabled(): Boolean = getAppPrefs().getBoolean("pip_dev_enabled", false)
+    private fun setPipEnabled(v: Boolean) { getAppPrefs().edit().putBoolean("pip_dev_enabled", v).apply() }
+    private fun isPopupBlockEnabled(): Boolean = getAppPrefs().getBoolean("block_popups", true)
+    private fun setPopupBlockEnabled(v: Boolean) { getAppPrefs().edit().putBoolean("block_popups", v).apply() }
+
 
     private val adHosts = listOf(
         "doubleclick.net", "googlesyndication.com", "googleadservices.com",
@@ -798,8 +804,8 @@ class MainActivity : AppCompatActivity() {
 
         wv.settings.apply {
             javaScriptEnabled = true
-            javaScriptCanOpenWindowsAutomatically = true
-            setSupportMultipleWindows(true)
+            javaScriptCanOpenWindowsAutomatically = !isPopupBlockEnabled()
+            setSupportMultipleWindows(!isPopupBlockEnabled())
             domStorageEnabled = true
             databaseEnabled = true
             useWideViewPort = true
@@ -1715,63 +1721,97 @@ class MainActivity : AppCompatActivity() {
     }
 
         private fun showDeveloperOptionsDialog() {
-        val scroll = android.widget.ScrollView(this).apply {
-            setBackgroundColor(Color.parseColor("#161922"))
-        }
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(36, 28, 36, 28)
-        }
-        scroll.addView(container)
+        val dm = resources.displayMetrics
+        val maxDialogHeight = (dm.heightPixels * 0.72).toInt()
 
-        container.addView(TextView(this).apply {
-            text = "🛠️ Entwickleroptionen"
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#161922"))
+            setPadding(36, 28, 36, 16)
+        }
+
+        root.addView(TextView(this).apply {
+            text = "🛠️ Entwickleroptionen (Beta)"
             setTextColor(getAccentColor())
             textSize = 18f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setPadding(0, 0, 0, 18)
+            setPadding(0, 0, 0, 16)
         })
 
+        val scroll = android.widget.ScrollView(this).apply {
+            isFillViewport = true
+            isScrollbarFadingEnabled = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                maxDialogHeight
+            )
+        }
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 4, 0, 32)
+        }
+        scroll.addView(container)
+        root.addView(scroll)
+
         val dlg = android.app.AlertDialog.Builder(this)
-            .setView(scroll)
+            .setView(root)
             .setNegativeButton("Zurück") { _, _ -> showFullSettingsDialog() }
             .create()
 
-        val pipCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(24, 20, 24, 20)
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#222736"))
-                cornerRadius = 20f
+        fun addDevOptionCard(title: String, subtitle: String, onClick: () -> Unit) {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(24, 22, 24, 22)
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor("#222736"))
+                    cornerRadius = 20f
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { setMargins(0, 10, 0, 10) }
+                setOnClickListener { onClick() }
             }
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(0, 8, 0, 8) }
-            setOnClickListener {
-                pipDevEnabled = !pipDevEnabled
-                Toast.makeText(
-                    this@MainActivity,
-                    if (pipDevEnabled) "PiP Pop-up (Beta) aktiviert" else "PiP Pop-up (Beta) deaktiviert",
-                    Toast.LENGTH_SHORT
-                ).show()
-                dlg.dismiss()
-                showDeveloperOptionsDialog()
-            }
+            card.addView(TextView(this).apply {
+                text = title
+                setTextColor(Color.WHITE)
+                textSize = 15f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+            })
+            card.addView(TextView(this).apply {
+                text = subtitle
+                setTextColor(Color.parseColor("#94A3B8"))
+                textSize = 12f
+                setPadding(0, 6, 0, 0)
+            })
+            container.addView(card)
         }
-        pipCard.addView(TextView(this).apply {
-            text = if (pipDevEnabled) "Bild-im-Bild Pop-up (Beta): AN" else "Bild-im-Bild Pop-up (Beta): AUS"
-            setTextColor(Color.WHITE)
-            textSize = 15f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-        })
-        pipCard.addView(TextView(this).apply {
-            text = "Experimenteller Video-Miniplayer (bekanntes Audio-Stottern auf manchen Geräten)"
-            setTextColor(Color.parseColor("#94A3B8"))
-            textSize = 12f
-            setPadding(0, 4, 0, 0)
-        })
-        container.addView(pipCard)
+
+        addDevOptionCard(
+            if (isPipEnabled()) "Bild-im-Bild Pop-up (Beta): AN" else "Bild-im-Bild Pop-up (Beta): AUS",
+            "Standardmäßig deaktiviert. Öffnet Videos beim Verlassen im Mini-Fenster (experimentell)."
+        ) {
+            val next = !isPipEnabled()
+            setPipEnabled(next)
+            Toast.makeText(this, if (next) "PiP Pop-up aktiviert" else "PiP Pop-up deaktiviert", Toast.LENGTH_SHORT).show()
+            dlg.dismiss()
+            showDeveloperOptionsDialog()
+        }
+
+        addDevOptionCard(
+            if (isPopupBlockEnabled()) "🛡️ Web-Pop-ups blockieren: AN" else "🛡️ Web-Pop-ups blockieren: AUS",
+            "Verhindert unerwünschte Werbe-Pop-ups und neue Fenster auf Webseiten."
+        ) {
+            val next = !isPopupBlockEnabled()
+            setPopupBlockEnabled(next)
+            val s = currentTab().webView.settings
+            s.javaScriptCanOpenWindowsAutomatically = !next
+            s.setSupportMultipleWindows(!next)
+            Toast.makeText(this, if (next) "Web-Pop-ups blockiert" else "Web-Pop-ups erlaubt", Toast.LENGTH_SHORT).show()
+            dlg.dismiss()
+            showDeveloperOptionsDialog()
+        }
 
         dlg.show()
     }
@@ -3194,8 +3234,8 @@ class MainActivity : AppCompatActivity() {
             settings.setSupportZoom(true)
             settings.builtInZoomControls = true
             settings.displayZoomControls = false
-            settings.javaScriptCanOpenWindowsAutomatically = true
-            settings.setSupportMultipleWindows(true)
+            settings.javaScriptCanOpenWindowsAutomatically = !isPopupBlockEnabled()
+            settings.setSupportMultipleWindows(!isPopupBlockEnabled())
             if (!cleanUa.isNullOrBlank()) settings.userAgentString = cleanUa
             android.webkit.CookieManager.getInstance().setAcceptCookie(true)
             android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
@@ -3386,7 +3426,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private var pipDevEnabled: Boolean = true
+    private var pipDevEnabled: Boolean
+        get() = isPipEnabled()
+        set(v) { setPipEnabled(v) }
     private var pipWakeLock: android.os.PowerManager.WakeLock? = null
     private var isPipVideoPlaying: Boolean = true
     private var pipControlReceiver: android.content.BroadcastReceiver? = null
