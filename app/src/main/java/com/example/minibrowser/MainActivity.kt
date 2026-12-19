@@ -1858,20 +1858,10 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#0B0D12"))
         }
-        val menuScroll = android.widget.ScrollView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f
-            )
-            isFillViewport = true
-        }
         val menuContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(24, 16, 24, 120)
+            setPadding(0, 0, 0, 24)
         }
-        menuScroll.addView(menuContent)
-        root.addView(menuScroll)
 
         fun addSettingsCategory(title: String) {
             menuContent.addView(TextView(this).apply {
@@ -2034,6 +2024,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(32, 24, 32, 220)
         }
+        content.addView(menuContent)
         content.addView(TextView(this).apply {
             text = "ANPASSUNG & DESIGN"
             setTextColor(Color.parseColor("#FFC107"))
