@@ -415,6 +415,29 @@ class MainActivity : AppCompatActivity() {
         }
         val tab = BrowserTab(webView = wv)
         configureWebView(tab)
+        wv.setDownloadListener { dlUrl, userAgent, contentDisposition, mimetype, _ ->
+            try {
+                val fileName = android.webkit.URLUtil.guessFileName(dlUrl, contentDisposition, mimetype)
+                val request = android.app.DownloadManager.Request(android.net.Uri.parse(dlUrl)).apply {
+                    setMimeType(mimetype)
+                    val cookies = android.webkit.CookieManager.getInstance().getCookie(dlUrl)
+                    if (!cookies.isNullOrEmpty()) addRequestHeader("cookie", cookies)
+                    addRequestHeader("User-Agent", userAgent)
+                    setDescription("Download über MiniBrowser")
+                    setTitle(fileName)
+                    setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    setDestinationInExternalPublicDir(
+                        android.os.Environment.DIRECTORY_DOWNLOADS,
+                        "MiniBrowser/$fileName"
+                    )
+                }
+                val dm = getSystemService(DOWNLOAD_SERVICE) as android.app.DownloadManager
+                dm.enqueue(request)
+                Toast.makeText(this@MainActivity, "⬇️ Download gestartet: $fileName", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, "Download fehlgeschlagen: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
         tabContainer.addView(wv)
         tabs.add(tab)
         updateTabCounter()
