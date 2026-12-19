@@ -433,7 +433,14 @@ class MainActivity : AppCompatActivity() {
                 }
                 val dm = getSystemService(DOWNLOAD_SERVICE) as android.app.DownloadManager
                 dm.enqueue(request)
-                Toast.makeText(this@MainActivity, "⬇️ Download gestartet: $fileName", Toast.LENGTH_SHORT).show()
+                runOnUiThread {
+                    androidx.appcompat.app.AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Download gestartet")
+                        .setMessage("Die Datei '$fileName' wird in Downloads/MiniBrowser gespeichert.")
+                        .setPositiveButton("Dateimanager öffnen") { _, _ -> openFileManager() }
+                        .setNegativeButton("OK", null)
+                        .show()
+                }
             } catch (e: Exception) {
                 Toast.makeText(this@MainActivity, "Download fehlgeschlagen: ${e.message}", Toast.LENGTH_LONG).show()
             }
@@ -646,7 +653,7 @@ class MainActivity : AppCompatActivity() {
                                 if (player.classList.contains('ad-showing')) {
                                     v.muted = true;
                                     if (isFinite(v.duration) && v.duration > 0) {
-                                        v.currentTime = v.duration;
+                                        // deaktiviert gegen schwarzes Video (nur Stummschalten + Skip-Button)
                                     }
                                 } else if (v.muted && !window.__lkPipUserPaused) {
                                     v.muted = false;
@@ -738,7 +745,7 @@ class MainActivity : AppCompatActivity() {
                         if (player && player.classList.contains('ad-showing') && video) {
                             video.muted = true;
                             if (isFinite(video.duration) && video.duration > 0) {
-                                video.currentTime = video.duration;
+                                // deaktiviert gegen schwarzes Video (nur Stummschalten + Skip-Button)
                             } else {
                                 video.playbackRate = 16.0;
                             }
@@ -3932,4 +3939,22 @@ class MainActivity : AppCompatActivity() {
         dlg.show()
     }
 
+
+    private fun openFileManager() {
+        try {
+            val intent = android.content.Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS)
+            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+        } catch (e: Exception) {
+            try {
+                val fallback = android.content.Intent(android.content.Intent.ACTION_GET_CONTENT).apply {
+                    type = "*/*"
+                    addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                }
+                startActivity(android.content.Intent.createChooser(fallback, "Dateimanager öffnen"))
+            } catch (e2: Exception) {
+                Toast.makeText(this, "Kein Dateimanager gefunden", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 }
