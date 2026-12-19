@@ -2006,12 +2006,14 @@ class MainActivity : AppCompatActivity() {
         val scroll = android.widget.ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT
+                0,
+                1f
             )
+            isFillViewport = true
         }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(32, 24, 32, 48)
+            setPadding(32, 24, 32, 220)
         }
         content.addView(TextView(this).apply {
             text = "ANPASSUNG & DESIGN"
@@ -2255,6 +2257,11 @@ class MainActivity : AppCompatActivity() {
         addSettingRow("Nach Updates suchen", "Installierte Version: v$currentVer • Auf neue Releases prüfen") {
             dialog.dismiss()
             checkForAppUpdates(silent = false)
+        }
+
+        addSettingRow("📁 Dateimanager", "Heruntergeladene Dateien in Downloads/MiniBrowser öffnen") {
+            dialog.dismiss()
+            openFileManager()
         }
 
         addSettingRow("🛠️ Entwickleroptionen", "Experimentelle Funktionen & Beta-Tests verwalten") {
