@@ -1858,9 +1858,23 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#0B0D12"))
         }
+        val menuScroll = android.widget.ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+            isFillViewport = true
+        }
+        val menuContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 16, 24, 120)
+        }
+        menuScroll.addView(menuContent)
+        root.addView(menuScroll)
 
         fun addSettingsCategory(title: String) {
-            root.addView(TextView(this).apply {
+            menuContent.addView(TextView(this).apply {
                 text = title
                 setTextColor(getAccentColor())
                 textSize = 13f
@@ -1904,7 +1918,7 @@ class MainActivity : AppCompatActivity() {
             row.addView(ic)
             row.addView(tv)
             row.addView(arrow)
-            root.addView(row)
+            menuContent.addView(row)
         }
 
         addSettingsCategory("TABS & NAVIGATION")
