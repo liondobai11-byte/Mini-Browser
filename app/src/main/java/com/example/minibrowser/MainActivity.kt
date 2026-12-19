@@ -2269,6 +2269,11 @@ class MainActivity : AppCompatActivity() {
             checkForAppUpdates(silent = false)
         }
 
+        addSettingRow("📱 QR-Code erstellen", "Aktuelle Seite als QR-Code anzeigen & teilen") {
+            dialog.dismiss()
+            showQrCodeDialog()
+        }
+
         addSettingRow("📁 Dateimanager", "Heruntergeladene Dateien in Downloads/MiniBrowser öffnen") {
             dialog.dismiss()
             openFileManager()
@@ -3972,6 +3977,68 @@ class MainActivity : AppCompatActivity() {
             } catch (e2: Exception) {
                 Toast.makeText(this, "Kein Dateimanager gefunden", Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+
+    private fun showQrCodeDialog() {
+        val url = currentTab().webView.url
+        if (url.isNullOrBlank()) {
+            Toast.makeText(this, "Keine aktive Webseite zum Teilen", Toast.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            val size = 720
+            val hints = mapOf(com.google.zxing.EncodeHintType.MARGIN to 2)
+            val matrix = com.google.zxing.MultiFormatWriter().encode(
+                url,
+                com.google.zxing.BarcodeFormat.QR_CODE,
+                size,
+                size,
+                hints
+            )
+            val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.RGB_565)
+            for (x in 0 until size) {
+                for (y in 0 until size) {
+                    bmp.setPixel(
+                        x, y,
+                        if (matrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+                    )
+                }
+            }
+            val layout = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(40, 32, 40, 16)
+            }
+            val img = android.widget.ImageView(this).apply {
+                setImageBitmap(bmp)
+                layoutParams = LinearLayout.LayoutParams(620, 620)
+            }
+            val tvUrl = TextView(this).apply {
+                text = url
+                textSize = 12f
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(0, 24, 0, 8)
+                gravity = Gravity.CENTER
+            }
+            layout.addView(img)
+            layout.addView(tvUrl)
+
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("QR-Code für diese Seite")
+                .setView(layout)
+                .setPositiveButton("Link teilen") { _, _ ->
+                    val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(android.content.Intent.EXTRA_TEXT, url)
+                    }
+                    startActivity(android.content.Intent.createChooser(shareIntent, "Link teilen"))
+                }
+                .setNegativeButton("Schließen", null)
+                .show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "QR-Code Fehler: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 }
