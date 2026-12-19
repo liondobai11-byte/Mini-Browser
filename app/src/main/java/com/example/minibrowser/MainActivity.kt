@@ -1769,17 +1769,22 @@ class MainActivity : AppCompatActivity() {
         })
 
         val scroll = android.widget.ScrollView(this).apply {
-            isFillViewport = true
+            isFillViewport = false
             isScrollbarFadingEnabled = false
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                maxDialogHeight
+                0,
+                1f
             )
         }
 
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 4, 0, 32)
+            layoutParams = android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
+            )
+            setPadding(0, 4, 0, 64)
         }
         scroll.addView(container)
         root.addView(scroll)
